@@ -101,10 +101,10 @@ export const homeService = {
     const score = Math.max(
       0,
       Math.round(
-        10 -
+        100 -
           incidents.reduce(
             (sum, incident) =>
-              sum + weights[incident.priority] * (incident.distance! < 1 ? 1.5 : 1) * 0.5,
+              sum + weights[incident.priority] * (incident.distance! < 1 ? 1.5 : 1) * 5,
             0,
           ),
       ),

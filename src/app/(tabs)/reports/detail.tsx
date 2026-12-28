@@ -5,13 +5,14 @@ import {
   TouchableOpacity,
   StatusBar,
   ScrollView,
-  Dimensions,
+  useWindowDimensions,
   useColorScheme,
   Share,
   Alert,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import MapView, { Marker } from "react-native-maps";
 import PagerView from "react-native-pager-view";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,11 +26,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ActionSheet } from "@/components/elements/ActionSheet";
 import { ActionSheetRef } from "react-native-actions-sheet";
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
-const CARD_WIDTH = SCREEN_WIDTH * 0.9;
-const CARD_HEIGHT = SCREEN_HEIGHT * 0.68;
-
 export default function ReportDetailScreen() {
+  const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();
+  const CARD_WIDTH = SCREEN_WIDTH * 0.9;
+  const CARD_HEIGHT = SCREEN_HEIGHT * 0.68;
+
   const params = useLocalSearchParams();
   const router = useRouter();
   const pagerRef = useRef<PagerView>(null);
@@ -248,13 +249,12 @@ export default function ReportDetailScreen() {
           collapseCard();
         }}
       >
-        {reports.map((report) => (
+        {reports.map((report, index) => (
           <View key={report.id} className="flex-1 items-center justify-center px-4">
             {/* Animated Report Card */}
             <Animated.View
               style={[
                 {
-                  marginTop: isExpanded ? 200 : 0,
                   width: isExpanded ? SCREEN_WIDTH : CARD_WIDTH,
                   height: isExpanded ? SCREEN_HEIGHT : CARD_HEIGHT,
                   overflow: "hidden",
@@ -272,7 +272,11 @@ export default function ReportDetailScreen() {
                   style={{ flex: 1 }}
                 >
                   <ScrollView
-                    contentContainerStyle={{ padding: 22 }}
+                    contentContainerStyle={{
+                      padding: 22,
+                      paddingTop: isExpanded ? 120 : 22,
+                      paddingBottom: isExpanded ? 150 : 22,
+                    }}
                     scrollEnabled={isExpanded}
                     showsVerticalScrollIndicator={false}
                   >
@@ -319,6 +323,25 @@ export default function ReportDetailScreen() {
                       <Text className="text-black/90 dark:text-white/90">{report.description}</Text>
                     </BlurView>
 
+                    {currentPage === index &&
+                      report.location &&
+                      Number.isFinite(report.location.latitude) &&
+                      Number.isFinite(report.location.longitude) &&
+                      Math.abs(report.location.latitude) <= 90 &&
+                      Math.abs(report.location.longitude) <= 180 && (
+                        <MapView
+                          pointerEvents="none"
+                          style={{ height: 150, marginVertical: 12 }}
+                          initialRegion={{
+                            latitude: report.location.latitude,
+                            longitude: report.location.longitude,
+                            latitudeDelta: 0.012,
+                            longitudeDelta: 0.012,
+                          }}
+                        >
+                          <Marker coordinate={report.location} />
+                        </MapView>
+                      )}
                     {isExpanded && (
                       <>
                         {/* Status */}

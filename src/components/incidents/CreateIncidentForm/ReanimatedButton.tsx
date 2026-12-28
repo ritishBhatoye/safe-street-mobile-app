@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { TouchableOpacity, Text, View, Dimensions } from 'react-native';
+import { TouchableOpacity, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   useSharedValue,
@@ -73,7 +73,7 @@ export const ReanimatedButton: React.FC<ReanimatedButtonProps> = ({
     } else {
       pulse.value = withTiming(1, { duration: 300 });
     }
-  }, [loading, disabled]);
+  }, [loading, disabled, loadingDots, pulse, shimmer]);
 
   // Color schemes
   const getColors = () => {

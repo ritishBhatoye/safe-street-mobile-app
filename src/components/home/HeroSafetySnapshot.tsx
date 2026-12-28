@@ -21,7 +21,7 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
   useEffect(() => {
     scale.value = withSpring(1, { damping: 15 });
     opacity.value = withTiming(1, { duration: 600 });
-  }, []);
+  }, [opacity, scale]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -29,26 +29,26 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
   }));
 
   const getScoreColor = () => {
-    if (safetyScore.score >= 7) return "#22C55E";
-    if (safetyScore.score >= 4) return "#F59E0B";
+    if (safetyScore.score >= 70) return "#22C55E";
+    if (safetyScore.score >= 40) return "#F59E0B";
     return "#EF4444";
   };
 
   const getScoreBgColor = () => {
-    if (safetyScore.score >= 7) return "bg-success-50 dark:bg-success-900/20";
-    if (safetyScore.score >= 4) return "bg-warning-50 dark:bg-warning-900/20";
+    if (safetyScore.score >= 70) return "bg-success-50 dark:bg-success-900/20";
+    if (safetyScore.score >= 40) return "bg-warning-50 dark:bg-warning-900/20";
     return "bg-danger-50 dark:bg-danger-900/20";
   };
 
   const getBadgeVariant = (): "safe" | "caution" | "danger" => {
-    if (safetyScore.score >= 7) return "safe";
-    if (safetyScore.score >= 4) return "caution";
+    if (safetyScore.score >= 70) return "safe";
+    if (safetyScore.score >= 40) return "caution";
     return "danger";
   };
 
   const getBadgeLabel = () => {
-    if (safetyScore.score >= 7) return "Fewer reported incidents";
-    if (safetyScore.score >= 4) return "Moderate";
+    if (safetyScore.score >= 70) return "Fewer reported incidents";
+    if (safetyScore.score >= 40) return "Moderate";
     return "Caution";
   };
 
@@ -78,7 +78,7 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
               {safetyScore.score}
             </Text>
             <Text className="text-sm font-dm-sans-medium text-gray-600 dark:text-gray-400">
-              Report-based score
+              Score out of 100
             </Text>
           </View>
 

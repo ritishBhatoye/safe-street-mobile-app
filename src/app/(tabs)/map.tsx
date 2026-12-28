@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { Marker, PROVIDER_DEFAULT, Region } from "react-native-maps";
+import MapView, { Circle, Marker, PROVIDER_DEFAULT, Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { parseIncidentLocation } from "@/utils/incidentLocation";
+import { useScreenRefresh } from "@/hooks/useScreenRefresh";
+import { useRouter } from "expo-router";
+import { homeService } from "@/services/home.service";
 import { Incident } from "@/types/incidents";
 
 export default function MapScreen() {
@@ -16,53 +19,43 @@ export default function MapScreen() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loadingIncidents, setLoadingIncidents] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== "granted") {
-          setErrorMsg("Permission to access location was denied");
-          setIsLoading(false);
-          return;
-        }
-
-        const location = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        setLocation(location);
-
-        // Load incidents near user location
-        await loadNearbyIncidents(location.coords.latitude, location.coords.longitude);
-      } catch (err) {
-        setErrorMsg("Unable to get your location");
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  }, []);
-
-  const loadNearbyIncidents = async (lat: number, lng: number) => {
+  const router = useRouter();
+  const revision = useRef(0);
+  const [hotspots, setHotspots] = useState<HotspotType[]>([]);
+  const load = useCallback(async () => {
+    const request = ++revision.current;
+    setErrorMsg(null);
     setLoadingIncidents(true);
+    let message = "Unable to get your location. Check location services and permissions.";
     try {
-      // Get incidents within 50km radius
-      const { data, error } = await supabase.rpc("nearby_incidents", {
-        lat,
-        long: lng,
-        radius_km: 50,
-      });
+      const position = await homeService.getCurrentLocation();
+      if (!position || revision.current !== request) throw new Error(message);
+      const { latitude, longitude } = position.coords;
+      message = "Unable to load nearby incidents. Check your connection and retry.";
+      const [{ data, error }, zones] = await Promise.all([
+        supabase.rpc("nearby_incidents", { lat: latitude, long: longitude, radius_km: 50 }),
+        homeService.getHotspots(latitude, longitude, 10).catch(() => []),
+      ]);
       if (error) throw error;
-      const mappedIncidents: Incident[] = (data || []).flatMap((item: any) => {
-        const location = parseIncidentLocation(item.location);
-        return location && item.status === "active" ? [{ ...item, location }] : [];
-      });
-      setIncidents(mappedIncidents);
-    } catch (error) {
-      console.error("Error loading incidents:", error);
-      setErrorMsg("Unable to load nearby incidents. Please try again later.");
+      if (revision.current !== request) return;
+      setLocation(position);
+      setHotspots(zones);
+      setIncidents(
+        (data || []).flatMap((item: Incident) => {
+          const location = parseIncidentLocation(item.location);
+          return location && item.status === "active" ? [{ ...item, location }] : [];
+        }),
+      );
+    } catch {
+      if (revision.current === request) setErrorMsg(message);
     } finally {
-      setLoadingIncidents(false);
+      if (revision.current === request) {
+        setIsLoading(false);
+        setLoadingIncidents(false);
+      }
     }
-  };
+  }, []);
+  useScreenRefresh(load);
 
   // Default to Punjab, India if no location yet
   const initialRegion: Region = {
@@ -121,9 +114,12 @@ export default function MapScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <Ionicons name="location-outline" size={64} color="#EF4444" />
           <Text className="text-gray-900 font-dm-sans-bold text-xl mt-4 text-center">
-            Location Access Required
+            Map unavailable
           </Text>
           <Text className="text-gray-600 font-dm-sans text-center mt-2">{errorMsg}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={load} className="p-4">
+            <Text className="text-blue-700">Try again</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -145,6 +141,15 @@ export default function MapScreen() {
         pitchEnabled
         rotateEnabled
       >
+        {hotspots.map((zone) => (
+          <Circle
+            key={zone.latitude + "," + zone.longitude}
+            center={{ latitude: zone.latitude, longitude: zone.longitude }}
+            radius={500}
+            strokeColor="#c2410c"
+            fillColor={zone.incident_count >= 6 ? "#dc262655" : "#ea580c33"}
+          />
+        ))}
         {/* Incident Markers */}
         {incidents.map((incident) => (
           <Marker
@@ -153,6 +158,12 @@ export default function MapScreen() {
               latitude: incident.location.latitude,
               longitude: incident.location.longitude,
             }}
+            onCalloutPress={() =>
+              router.push({
+                pathname: "/(tabs)/reports/detail",
+                params: { reports: JSON.stringify([incident]), initialIndex: "0" },
+              })
+            }
             title={incident.title}
             description={`${incident.severity} - ${incident.city || "Unknown location"}`}
           >
@@ -198,7 +209,7 @@ export default function MapScreen() {
 
       {/* Recenter Button */}
       {location && (
-        <View className="absolute bottom-24 right-4">
+        <View className="absolute bottom-32 right-4">
           <TouchableOpacity
             onPress={recenterMap}
             className="bg-white rounded-full p-3 shadow-lg"

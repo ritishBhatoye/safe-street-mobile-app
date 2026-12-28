@@ -17,7 +17,7 @@ export const useNotifications = () => {
     const init = async () => {
       try {
         await notificationService.configureChannels();
-        const token = await notificationService.getExpoPushToken();
+        const token = await notificationService.getExpoPushToken(user.id);
         if (!cancelled) {
           setExpoPushToken(token);
           setIsReady(!!token);
@@ -30,7 +30,8 @@ export const useNotifications = () => {
     const cleanup = notificationService.setupNotificationListeners((data) => {
       if (
         ["walk_started", "walk_alert", "walk_completed"].includes(data.type) &&
-        typeof data.walkId === "string"
+        typeof data.walkId === "string" &&
+        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.walkId)
       ) {
         router.push(`/(tabs)/home/walk-with-me/watch/${data.walkId}`);
       }

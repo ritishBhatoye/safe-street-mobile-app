@@ -66,10 +66,10 @@ export default function RegisterScreen() {
         // Check if email confirmation is required
         if (user.email_confirmed_at) {
           showToast.success("Welcome!", "Account created successfully");
-          // router.replace("/(tabs)/home");
+          router.replace("/(tabs)/home");
         } else {
           showToast.info("Verify Email", "Please check your email to confirm your account");
-          router.replace("./sign-in");
+          router.replace("/(auth)/sign-in");
         }
       }
     } catch {
@@ -95,7 +95,7 @@ export default function RegisterScreen() {
           showToast.error("Sign Up Failed", result.error.message || "Failed to sign up with Apple");
         }
       }
-    } catch (error) {
+    } catch {
       showToast.error("Error", "An unexpected error occurred");
     }
   };
@@ -138,11 +138,9 @@ export default function RegisterScreen() {
         </SafeAreaView>
       </LinearGradient>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
-      >
+      <KeyboardAvoidingView enabled={Platform.OS === "ios"} behavior="padding" className="flex-1">
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           className="flex-1"
           contentContainerStyle={{ paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
@@ -264,7 +262,7 @@ export default function RegisterScreen() {
               <Text className="font-dm-sans text-gray-600 dark:text-gray-400">
                 Already have an account?
               </Text>
-              <Pressable onPress={() => router.push("./sign-in")}>
+              <Pressable onPress={() => router.push("/(auth)/sign-in")}>
                 <Text className="font-dm-sans-bold text-primary-500">Sign In</Text>
               </Pressable>
             </View>

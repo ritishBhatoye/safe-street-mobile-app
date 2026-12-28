@@ -27,7 +27,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
       damping: 15,
       stiffness: 150,
     });
-  }, [currentStep]);
+  }, [currentStep, progress, totalSteps]);
 
   const progressStyle = useAnimatedStyle(() => ({
     width: `${progress.value * 100}%`,

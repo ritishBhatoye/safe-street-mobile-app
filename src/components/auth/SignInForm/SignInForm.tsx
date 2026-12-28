@@ -23,14 +23,14 @@ const SignInScreen = () => {
         showToast.success("Welcome Back!", "Successfully signed In");
         router.dismissTo("/(tabs)/home");
       }
-    } catch (error) {
+    } catch {
       showToast.error("Error", "An unexpected error occurred");
       setLoading(false);
     }
   };
   const handleSocialSignIn = async (provider: "google" | "apple") => {
     try {
-      if (provider == "google") {
+      if (provider === "google") {
         const result = await authService.signInWithGoogle();
         if (result.error) {
           showToast.error(
@@ -38,13 +38,13 @@ const SignInScreen = () => {
             result.error.message || "Failed to sign in with Google",
           );
         }
-      } else if (provider == "apple") {
+      } else if (provider === "apple") {
         const result = await authService.signInWithApple();
         if (result.error) {
           showToast.error("Sign In Failed", result.error.message || "Failed to sign in with Apple");
         }
       }
-    } catch (error) {
+    } catch {
       showToast.error("Error", "An unexpected error occurred");
     }
   };

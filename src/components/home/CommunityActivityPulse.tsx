@@ -31,7 +31,7 @@ export const CommunityActivityPulse: React.FC<CommunityActivityPulseProps> = ({ 
       -1,
       false,
     );
-  }, []);
+  }, [opacity, pulseScale, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,

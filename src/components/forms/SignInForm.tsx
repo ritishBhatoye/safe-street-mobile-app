@@ -1,7 +1,7 @@
 import { signInSchema } from "@/utils/validations/authValidation";
 import { FormikProps, useFormik } from "formik";
 import React from "react";
-import { Keyboard, ScrollView, View, Text, TouchableOpacity } from "react-native";
+import { Keyboard, View, Text, TouchableOpacity } from "react-native";
 import { Button, Divider, Input } from "../atoms";
 import OAuthAction from "../auth/SignInForm/OAuthAction";
 import { router } from "expo-router";
@@ -31,7 +31,7 @@ const SignInForm = ({
       subTitle={"Sign in to stay safe and connected"}
       gradColors={["#3399FF", "#0080FF"]}
     >
-      <ScrollView>
+      <>
         <View>
           <Input
             label="Email"
@@ -39,6 +39,12 @@ const SignInForm = ({
             value={formik.values.email}
             onValueChange={formik.handleChange("email")}
             keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            onBlur={formik.handleBlur("email")}
+            touched={formik.touched.email}
+            error={formik.errors.email}
             variant="outline"
             className="mb-4"
             labelClassName="font-dm-sans-medium text-gray-700 dark:text-gray-300"
@@ -50,6 +56,10 @@ const SignInForm = ({
             value={formik.values.password}
             onValueChange={formik.handleChange("password")}
             isPassword
+            autoComplete="current-password"
+            onBlur={formik.handleBlur("password")}
+            touched={formik.touched.password}
+            error={formik.errors.password}
             variant="outline"
             className="mb-2"
             labelClassName="font-dm-sans-medium text-gray-700 dark:text-gray-300"
@@ -63,7 +73,7 @@ const SignInForm = ({
             title={loading ? "Signing In..." : "Sign In"}
             onPress={() => formik.handleSubmit()}
             loading={loading}
-            disabled={!formik.values.email || !formik.values.password || !formik.errors}
+            disabled={!formik.values.email || !formik.values.password || loading}
             className="mb-6"
           />
         </View>
@@ -83,11 +93,11 @@ const SignInForm = ({
           <Text className="font-dm-sans text-gray-600 dark:text-gray-400">
             Don&apos;t have an account?
           </Text>
-          <TouchableOpacity onPress={() => router.push("./register")}>
+          <TouchableOpacity onPress={() => router.push("/(auth)/register")}>
             <Text className="font-dm-sans-bold text-primary-500">Sign Up</Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
+      </>
     </AuthWrapper>
   );
 };

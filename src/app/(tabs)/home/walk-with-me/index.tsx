@@ -112,10 +112,10 @@ export default function StartWalkScreen() {
 
       // Create walk
       const walk = await createWalk({
-        destination_address: values.destination,
+        destination_address: values.destination.trim(),
         destination_lat: destLat,
         destination_lng: destLng,
-        estimated_duration: parseInt(values.estimatedTime),
+        estimated_duration: Number(values.estimatedTime),
         watchers: values.watchers.map((w) => ({
           watcher_name: w.name,
           watcher_phone: w.phone,
@@ -353,7 +353,7 @@ export default function StartWalkScreen() {
                 </ScrollView>
 
                 {/* Start Button */}
-                <View className="absolute bottom-24   left-0 right-0 px-6 py-6 bg-white/80 dark:bg-gray-900/80 backdrop-blur border-t border-gray-200 dark:border-gray-700">
+                <View className="absolute bottom-28 left-0 right-0 px-6 py-6 bg-white/80 dark:bg-gray-900/80 backdrop-blur border-t border-gray-200 dark:border-gray-700">
                   <Animated.View entering={FadeInUp.delay(500).springify()}>
                     <TouchableOpacity
                       onPress={() => formikProps.handleSubmit()}

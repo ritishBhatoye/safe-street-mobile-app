@@ -13,7 +13,7 @@ export const ContributeCTA: React.FC = () => {
   useEffect(() => {
     opacity.value = withDelay(900, withSpring(1));
     translateY.value = withDelay(900, withSpring(0));
-  }, []);
+  }, [opacity, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,

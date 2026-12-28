@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Pressable, Linking, Alert, Share } from "react-native";
+import { Text, Pressable, Linking, Alert, Share } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Card } from "../atoms/Card";

@@ -3,12 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { 
   FadeInDown, 
-  FadeInUp, 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withSpring,
-  withTiming,
-  Easing 
+  FadeInUp,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { 
@@ -65,7 +60,6 @@ export const IncidentTypeStep: React.FC<IncidentTypeStepProps> = ({
               ) : (
                 <View className="absolute inset-0 bg-white dark:bg-gray-800 rounded-3xl" />
               )}
-              
               <View className="flex-row items-center relative">
                 <View
                   className={`w-14 h-14 rounded-2xl items-center justify-center mr-4 ${
@@ -80,7 +74,6 @@ export const IncidentTypeStep: React.FC<IncidentTypeStepProps> = ({
                     color={selectedType === key ? 'white' : '#6B7280'}
                   />
                 </View>
-                
                 <View className="flex-1">
                   <Text
                     className={`font-dm-sans-bold text-lg ${
@@ -95,7 +88,6 @@ export const IncidentTypeStep: React.FC<IncidentTypeStepProps> = ({
                     Report {label.toLowerCase()} incident
                   </Text>
                 </View>
-                
                 {selectedType === key && (
                   <Animated.View entering={FadeInUp.springify()}>
                     <View className="w-8 h-8 rounded-full bg-blue-500 items-center justify-center">

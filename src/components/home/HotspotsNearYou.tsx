@@ -15,7 +15,7 @@ export const HotspotsNearYou: React.FC<HotspotsNearYouProps> = ({ hotspots }) =>
   useEffect(() => {
     opacity.value = withDelay(500, withSpring(1));
     translateY.value = withDelay(500, withSpring(0));
-  }, []);
+  }, [opacity, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,

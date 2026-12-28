@@ -32,6 +32,7 @@ export default function ScreensLayout() {
           headerShown: true,
         }}
       />
+      <Stack.Screen name="walk-history" options={{ headerShown: false }} />
     </Stack>
   );
 }

@@ -83,7 +83,7 @@ export const ReanimatedBackground: React.FC<ReanimatedBackgroundProps> = ({
       -1,
       false
     );
-  }, [currentStep]);
+  }, [currentStep, opacity, progress, rotation1, rotation2, scale1, scale2]);
 
   // Step-based color schemes
   const getStepColors = (step: number) => {

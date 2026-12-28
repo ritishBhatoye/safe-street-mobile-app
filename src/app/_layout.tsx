@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import Toast from "react-native-toast-message";
 import { Provider } from "react-redux";
 import { store } from "@/store";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { toastConfig } from "@/components/ui/Toast";
 import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 import { AnimatedSplashScreen } from "@/components/splash/AnimatedSplashScreen";
@@ -26,6 +26,7 @@ function RootLayoutNav() {
   const colorScheme = useColorScheme();
 
   // Protect routes based on auth state (handles onboarding skip logic)
+  const { user, loading, recovering } = useAuth();
   useProtectedRoute();
 
   // Initialize notifications
@@ -36,8 +37,10 @@ function RootLayoutNav() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(screens)" />
+        <Stack.Protected guard={!!user && !loading && !recovering}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(screens)" />
+        </Stack.Protected>
       </Stack>
       <StatusBar style="auto" />
       <Toast config={toastConfig} />

@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
 import { walkService } from "@/services/walk.service";
 
 export const useWalk = () => {
@@ -19,9 +20,11 @@ export const useWalk = () => {
     }
   }, []);
 
-  useEffect(() => {
-    loadActiveWalk();
-  }, [loadActiveWalk]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadActiveWalk();
+    }, [loadActiveWalk]),
+  );
 
   const createWalk = async (data: CreateWalkRequest) => {
     try {

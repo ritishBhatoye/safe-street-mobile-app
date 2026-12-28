@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { Card } from "@/components/atoms/Card";
 import { EmergencyContactModal } from "@/components/profile/EmergencyContactModal";
 import { EmergencyContactFormValues } from "@/utils/emergencyContactValidation";
+import { useScreenRefresh } from "@/hooks/useScreenRefresh";
 import { supabase } from "@/lib/supabase";
 import { showToast } from "@/utils/toast";
 
@@ -24,11 +25,7 @@ export const EmergencyContactsCard: React.FC = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingContact, setEditingContact] = useState<EmergencyContact | null>(null);
 
-  useEffect(() => {
-    loadContacts();
-  }, []);
-
-  const loadContacts = async () => {
+  const loadContacts = useCallback(async () => {
     try {
       const {
         data: { user },
@@ -48,9 +45,12 @@ export const EmergencyContactsCard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+  useScreenRefresh(loadContacts);
 
   const handleAddContact = () => {
+    if (contacts.length >= 3)
+      return Alert.alert("Three contacts saved", "Remove a contact before adding another.");
     setEditingContact(null);
     setModalVisible(true);
   };
@@ -82,7 +82,7 @@ export const EmergencyContactsCard: React.FC = () => {
         if (error) throw error;
         showToast.success("Success", "Contact updated");
       } else {
-        // Add new contact
+        if (contacts.length >= 3) throw new Error("Maximum three emergency contacts");
         const { error } = await supabase.from("emergency_contacts").insert({
           user_id: user.id,
           name: values.name.trim(),
@@ -150,6 +150,9 @@ export const EmergencyContactsCard: React.FC = () => {
             </View>
             <TouchableOpacity
               onPress={handleAddContact}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel="Add emergency contact"
               className="px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 rounded-full active:opacity-80"
             >
               <View className="flex-row items-center">
@@ -220,12 +223,14 @@ export const EmergencyContactsCard: React.FC = () => {
                       <Ionicons name="call-outline" size={16} color="#16A34A" />
                     </TouchableOpacity>
                     <TouchableOpacity
+                      accessibilityLabel={`Edit ${contact.name}`}
                       onPress={() => handleEditContact(contact)}
                       className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/30 items-center justify-center active:opacity-70"
                     >
                       <Ionicons name="create-outline" size={16} color="#3B82F6" />
                     </TouchableOpacity>
                     <TouchableOpacity
+                      accessibilityLabel={`Delete ${contact.name}`}
                       onPress={() => handleDeleteContact(contact)}
                       className="w-8 h-8 rounded-full bg-red-50 dark:bg-red-900/30 items-center justify-center active:opacity-70"
                     >

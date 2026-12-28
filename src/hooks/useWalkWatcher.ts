@@ -14,7 +14,11 @@ export const useWalkWatcher = (walkId: string) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     setLoading(true);
     setWalk(null);
+    setAlerts([]);
+    setWatchers([]);
+    setError(null);
     setLiveLocation(null);
+    let ended = false;
     const refresh = async () => {
       try {
         const [data, members, events] = await Promise.all([
@@ -23,6 +27,7 @@ export const useWalkWatcher = (walkId: string) => {
           walkService.getAlerts(walkId),
         ]);
         if (stopped) return;
+        ended = data.status === "completed" || data.status === "cancelled";
         setWalk(data);
         setWatchers(members);
         setAlerts(events);
@@ -41,7 +46,7 @@ export const useWalkWatcher = (walkId: string) => {
       } finally {
         if (!stopped) {
           setLoading(false);
-          timer = setTimeout(refresh, WALK_CONFIG.LOCATION_UPDATE_INTERVAL);
+          if (!ended) timer = setTimeout(refresh, WALK_CONFIG.LOCATION_UPDATE_INTERVAL);
         }
       }
     };

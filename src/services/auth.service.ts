@@ -170,7 +170,7 @@ class AuthService {
         data: { user },
       } = await supabase.auth.getUser();
       return user;
-    } catch (error) {
+    } catch {
       return null;
     }
   }
@@ -184,7 +184,7 @@ class AuthService {
         data: { session },
       } = await supabase.auth.getSession();
       return session;
-    } catch (error) {
+    } catch {
       return null;
     }
   }

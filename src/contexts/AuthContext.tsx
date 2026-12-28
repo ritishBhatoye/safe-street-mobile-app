@@ -34,21 +34,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
-    // Simple auth check - just get the session
-    const initAuth = async () => {
-      try {
-        const session = await authService.getSession();
-        setUser(session?.user ?? null);
-      } catch (error) {
-        console.error("[Auth] Error getting session:", error);
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    initAuth();
-
+    // Supabase emits INITIAL_SESSION before subsequent auth events.
     // Listen for auth changes
     const {
       data: { subscription },

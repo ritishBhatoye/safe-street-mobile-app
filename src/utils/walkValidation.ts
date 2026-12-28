@@ -14,6 +14,7 @@ export const initialWalkValues: WalkFormValues = {
 
 export const walkValidationSchema = Yup.object().shape({
   destination: Yup.string()
+    .trim()
     .required("Destination is required")
     .min(3, "Destination must be at least 3 characters"),
   estimatedTime: Yup.number()
@@ -24,7 +25,7 @@ export const walkValidationSchema = Yup.object().shape({
   watchers: Yup.array()
     .of(
       Yup.object().shape({
-        name: Yup.string().required(),
+        name: Yup.string().trim().required(),
         phone: Yup.string()
           .matches(
             /^(?:\+[1-9]\d{7,14}|[^\s@]+@[^\s@]+\.[^\s@]+)$/,
@@ -33,6 +34,10 @@ export const walkValidationSchema = Yup.object().shape({
           .required(),
       }),
     )
-    .min(0, "No watchers required")
+    .test(
+      "unique",
+      "Choose each watcher only once",
+      (items) => !items || new Set(items.map((i) => i.phone?.toLowerCase())).size === items.length,
+    )
     .max(5, "Maximum 5 watchers allowed"),
 });

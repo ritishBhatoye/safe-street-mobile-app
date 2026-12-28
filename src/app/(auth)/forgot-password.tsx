@@ -151,7 +151,8 @@ export default function ForgotPasswordScreen() {
         email={email}
         onBackPress={() => {
           if (!loading && step !== "password") {
-            step === "email" ? router.back() : setStep("email");
+            if (step === "email") router.back();
+            else setStep("email");
           }
         }}
       />

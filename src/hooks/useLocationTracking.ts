@@ -1,15 +1,24 @@
 import { useState, useEffect } from "react";
 import * as Location from "expo-location";
+import { AppState } from "react-native";
 import { WALK_CONFIG } from "@/constants/walk";
 import { walkService } from "@/services/walk.service";
 
 export const useLocationTracking = (walkId: string | null, isActive: boolean) => {
+  const [foreground, setForeground] = useState(AppState.currentState !== "background");
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "background") setForeground(false);
+      if (state === "active") setForeground(true);
+    });
+    return () => subscription.remove();
+  }, []);
   const [currentLocation, setCurrentLocation] = useState<LiveLocation | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setCurrentLocation(null);
     setError(null);
-    if (!walkId || !isActive) return;
+    if (!walkId || !isActive || !foreground) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const update = async () => {
@@ -47,6 +56,6 @@ export const useLocationTracking = (walkId: string | null, isActive: boolean) =>
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [walkId, isActive]);
+  }, [walkId, isActive, foreground]);
   return { currentLocation, error };
 };

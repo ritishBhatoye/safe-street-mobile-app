@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, RefreshControl, View, Text } from "react-native";
+import { ScrollView, RefreshControl, Pressable, View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useHomeData } from "@/hooks/useHomeData";
@@ -38,7 +38,14 @@ export default function HomeScreen() {
   if (error) {
     return (
       <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900">
-        <View className="flex-1 items-center justify-center px-6">
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingBottom: 130,
+            paddingHorizontal: 24,
+            justifyContent: "center",
+          }}
+        >
           <View className="w-16 h-16 rounded-full bg-danger-100 dark:bg-danger-900/30 items-center justify-center mb-4">
             <Text className="text-3xl">⚠️</Text>
           </View>
@@ -50,10 +57,14 @@ export default function HomeScreen() {
           </Text>
           <QuickActions />
           <EmergencyCard />
-          <View className="bg-primary-500 px-6 py-3 rounded-xl" onTouchEnd={onRefresh}>
+          <Pressable
+            accessibilityRole="button"
+            className="bg-primary-500 px-6 py-3 rounded-xl"
+            onPress={onRefresh}
+          >
             <Text className="text-white font-dm-sans-semibold">Try Again</Text>
-          </View>
-        </View>
+          </Pressable>
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -62,7 +73,7 @@ export default function HomeScreen() {
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900" edges={["top"]}>
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: 130 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

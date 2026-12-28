@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useRef, useCallback } from "react";
+import { useScreenRefresh } from "./useScreenRefresh";
 import { homeService } from "@/services/home.service";
 import * as Location from "expo-location";
 
@@ -24,7 +25,9 @@ export const useHomeData = (): UseHomeDataResult => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const revision = useRef(0);
   const fetchData = useCallback(async (isRefreshing: boolean = false) => {
+    const request = ++revision.current;
     try {
       if (!isRefreshing) {
         setLoading(true);
@@ -37,8 +40,6 @@ export const useHomeData = (): UseHomeDataResult => {
         throw new Error("Unable to get location. Please enable location services.");
       }
 
-      setUserLocation(location);
-
       const { latitude, longitude } = location.coords;
 
       // Fetch all data in parallel
@@ -49,16 +50,18 @@ export const useHomeData = (): UseHomeDataResult => {
         homeService.getCommunityActivity(),
       ]);
 
+      if (request !== revision.current) return;
+      setUserLocation(location);
       setSafetyScore(score);
       setNearbyIncidents(incidents);
       setHotspots(hotspotsData);
       setCommunityActivity(activity);
     } catch (err: any) {
-      console.error("Error fetching home data:", err);
+      if (request !== revision.current) return;
       setError(err?.message || "Failed to load dashboard data");
     } finally {
-      setLoading(false);
-      if (isRefreshing) {
+      if (request === revision.current) {
+        setLoading(false);
         setRefreshing(false);
       }
     }
@@ -69,23 +72,7 @@ export const useHomeData = (): UseHomeDataResult => {
     await fetchData(true);
   }, [fetchData]);
 
-  useEffect(() => {
-    fetchData();
-
-    // Refresh community activity every 5 minutes
-    const interval = setInterval(
-      async () => {
-        try {
-          setCommunityActivity(await homeService.getCommunityActivity());
-        } catch {
-          setCommunityActivity(null);
-        }
-      },
-      5 * 60 * 1000,
-    );
-
-    return () => clearInterval(interval);
-  }, [fetchData]);
+  useScreenRefresh(fetchData);
 
   return {
     safetyScore,

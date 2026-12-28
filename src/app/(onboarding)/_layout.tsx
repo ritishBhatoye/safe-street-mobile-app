@@ -5,7 +5,7 @@ import { ActivityIndicator } from "react-native";
 export default function OnboardingLayout() {
   const { user, loading } = useAuth();
   if (user || loading) {
-    <ActivityIndicator />;
+    return <ActivityIndicator style={{flex:1}} />;
   } else {
     return (
       <Stack

@@ -1,6 +1,6 @@
 // import { Colors } from "@/constants/theme";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import clsx from "clsx";
+import { clsx } from "clsx";
 import React, { useCallback, useState } from "react";
 import {
   Text,
@@ -89,7 +89,6 @@ const Input: React.FC<InputWithLabelProps> = ({
   const isDarkMode = colorScheme === "dark";
   const isInvalid = !!error && !!touched;
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
 
   const togglePasswordVisibility = () => {
     setPasswordVisible(!passwordVisible);
@@ -120,17 +119,15 @@ const Input: React.FC<InputWithLabelProps> = ({
           {isRequired && <Text className="text-error-500 ml-0.5">*</Text>}
         </View>
       )}
-      <View className={clsx(inputStyles({ variant, size }), inputClassName)}>
-        {startContent && <View className="ml-3">{endContent}</View>}
+      <View className={clsx(inputStyles({ variant, size, width }), inputClassName)}>
+        {startContent && <View className="ml-3">{startContent}</View>}
 
         <TextInput
           className={clsx("flex-1 py-1 text-black dark:text-white")}
           value={value}
-          onBlur={() => {
-            setIsFocused(false);
-            onBlur;
-          }}
-          onFocus={() => setIsFocused(true)}
+          onBlur={onBlur}
+          accessibilityLabel={label ?? placeholder}
+          style={{ color: isDarkMode ? "#f9fafb" : "#111827" }}
           onChangeText={handleTextChange}
           placeholder={placeholder}
           secureTextEntry={isPassword && !passwordVisible}
@@ -139,11 +136,16 @@ const Input: React.FC<InputWithLabelProps> = ({
           {...rest}
         />
         {isPassword && value && value.length > 0 && (
-          <TouchableOpacity onPress={togglePasswordVisibility}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? "Hide password" : "Show password"}
+            hitSlop={12}
+            onPress={togglePasswordVisibility}
+          >
             <MaterialCommunityIcons
               name={passwordVisible ? "eye-off" : "eye"}
               size={20}
-              color={isDarkMode ? "#FFFFFF" : "#CCCCCC"}
+              color={isDarkMode ? "#FFFFFF" : "#475569"}
             />
           </TouchableOpacity>
         )}
@@ -152,7 +154,7 @@ const Input: React.FC<InputWithLabelProps> = ({
       {isInvalid && !showPasswordStrength && (
         <View className="flex-row items-center mt-1">
           <Ionicons name="alert-circle" size={14} color={"#EF4444"} />
-          <Text className="text-xs text-#EF4444 ml-1">{error}</Text>
+          <Text className="text-xs text-red-600 ml-1">{error}</Text>
         </View>
       )}
     </View>

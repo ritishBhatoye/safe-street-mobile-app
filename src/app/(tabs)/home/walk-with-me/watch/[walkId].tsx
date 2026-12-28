@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { elapsedMinutes } from "@/utils/walkDuration";
+import React from "react";
+import { View, Text, TouchableOpacity, Alert, ActivityIndicator, Share } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -22,8 +23,8 @@ const formatTimeAgo = (date: Date) => {
 export default function WatchWalkScreen() {
   const router = useRouter();
   const { walkId } = useLocalSearchParams<{ walkId: string }>();
-  const { walk, liveLocation, alerts, loading, error } = useWalkWatcher(walkId);
-  const [mapReady, setMapReady] = useState(false);
+  const { walk, liveLocation, watchers, alerts, loading, error } = useWalkWatcher(walkId);
+
   if (loading) {
     return (
       <View className="flex-1 bg-white dark:bg-gray-900 items-center justify-center">
@@ -60,10 +61,7 @@ export default function WatchWalkScreen() {
   const currentLng =
     liveLocation?.longitude ?? walk.last_lng ?? walk.start_lng ?? walk.destination_lng;
 
-  const timeElapsed = walk.started_at
-    ? Math.floor((Date.now() - new Date(walk.started_at).getTime()) / 60000)
-    : 0;
-
+  const timeElapsed = elapsedMinutes(walk);
   const isActive = walk.status === "active";
   const isAlert = walk.status === "alert";
   const isCompleted = walk.status === "completed";
@@ -93,7 +91,6 @@ export default function WatchWalkScreen() {
           latitudeDelta: 0.02,
           longitudeDelta: 0.02,
         }}
-        onMapReady={() => setMapReady(true)}
       >
         {/* Current Location Marker */}
         {(liveLocation || walk.last_lat != null) && (
@@ -103,7 +100,7 @@ export default function WatchWalkScreen() {
                 latitude: currentLat,
                 longitude: currentLng,
               }}
-              title="Current Location"
+              title="Last shared location"
             >
               <View className="items-center">
                 <LinearGradient
@@ -203,7 +200,7 @@ export default function WatchWalkScreen() {
               <View className="flex-row items-center">
                 <Ionicons name="time" size={16} color="#9CA3AF" />
                 <Text className="text-sm text-gray-600 dark:text-gray-400 font-dm-sans ml-1">
-                  {timeElapsed} min elapsed
+                  {timeElapsed === null ? "Duration unavailable" : timeElapsed + " min"}
                 </Text>
               </View>
               {walk.estimated_duration && (
@@ -214,7 +211,13 @@ export default function WatchWalkScreen() {
             </View>
 
             {/* Last Update */}
-            {walk.last_location_update && (
+            {isCompleted && (
+              <Text className="text-gray-700 dark:text-gray-300 mt-2">
+                Watchers ·{" "}
+                {watchers.map((w) => w.watcher_name || "Watcher").join(", ") || "None listed"}
+              </Text>
+            )}
+            {!isCompleted && walk.last_location_update && (
               <View className="flex-row items-center mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
                 <Ionicons
                   name="radio-button-on"
@@ -239,7 +242,7 @@ export default function WatchWalkScreen() {
 
       {/* Alerts */}
       {alerts.length > 0 && (
-        <View className="absolute top-32 left-0 right-0 px-4">
+        <View className="absolute bottom-52 left-0 right-0 px-4">
           {alerts.slice(0, 2).map((alert, index) => (
             <Animated.View
               key={alert.id}
@@ -263,36 +266,28 @@ export default function WatchWalkScreen() {
       )}
 
       {/* Bottom Actions */}
-      {isActive && (
-        <View className="absolute bottom-0 left-0 right-0 pb-8 px-4">
+      {(isActive || isAlert) && (
+        <View className="absolute bottom-28 left-0 right-0 pb-4 px-4">
           <Animated.View entering={FadeInUp.delay(400)}>
             <TouchableOpacity
-              onPress={() => {
-                Alert.alert("Contact Walker", "Call or message the person?", [
-                  { text: "Cancel", style: "cancel" },
-                  {
-                    text: "Call",
-                    onPress: () => {
-                      /* Implement call */
-                    },
-                  },
-                  {
-                    text: "Message",
-                    onPress: () => {
-                      /* Implement message */
-                    },
-                  },
-                ]);
-              }}
+              accessibilityRole="button"
+              onPress={() =>
+                Share.share({
+                  message:
+                    "Checking in on your Safe Street walk. Are you OK? Please reply when you can.",
+                }).catch(() =>
+                  Alert.alert("Unable to open sharing", "Contact the walker directly."),
+                )
+              }
               className="overflow-hidden rounded-xl shadow-lg"
             >
               <LinearGradient
                 colors={["#3B82F6", "#2563EB"]}
                 className="py-4 items-center flex-row justify-center"
               >
-                <Ionicons name="call" size={20} color="white" />
+                <Ionicons name="share-outline" size={20} color="white" />
                 <Text className="text-white font-dm-sans-semibold text-base ml-2">
-                  Contact Walker
+                  Share check-in message
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -302,7 +297,7 @@ export default function WatchWalkScreen() {
 
       {/* Completed Message */}
       {isCompleted && (
-        <View className="absolute bottom-0 left-0 right-0 pb-8 px-4">
+        <View className="absolute bottom-28 left-0 right-0 pb-4 px-4">
           <Animated.View entering={FadeInUp.delay(400)}>
             <View className="bg-green-500/95 backdrop-blur rounded-xl p-4 shadow-lg">
               <View className="flex-row items-center justify-center">

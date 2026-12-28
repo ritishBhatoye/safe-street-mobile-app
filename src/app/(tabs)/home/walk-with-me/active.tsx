@@ -15,6 +15,11 @@ export default function ActiveWalkScreen() {
     activeWalk?.id || null,
     !!activeWalk?.started_at,
   );
+  const [now, setNow] = React.useState(Date.now);
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   if (loading) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
   if (!activeWalk && error)
     return (
@@ -113,7 +118,7 @@ export default function ActiveWalkScreen() {
     );
 
   const timeElapsed = activeWalk.started_at
-    ? Math.floor((Date.now() - new Date(activeWalk.started_at).getTime()) / 60000)
+    ? Math.max(0, Math.floor((now - new Date(activeWalk.started_at).getTime()) / 60000))
     : 0;
 
   return (
@@ -183,7 +188,7 @@ export default function ActiveWalkScreen() {
       </SafeAreaView>
 
       {/* Bottom Actions */}
-      <View className="absolute bottom-0 left-0 right-0 pb-8 px-4">
+      <View className="absolute bottom-28 left-0 right-0 pb-4 px-4">
         <Text className="text-center bg-white rounded-lg p-2 mb-2 text-gray-800">
           {trackingError ||
             "Foreground sharing only. Keep this screen open. Dashed line is direction, not navigation."}

@@ -11,7 +11,7 @@ import {
 import { 
   CreateIncidentRequest, 
   UpdateIncidentRequest,
-  GetIncidentsParams,
+
   IncidentFilters 
 } from '@/types/incidents';
 import * as Location from 'expo-location';

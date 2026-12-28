@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter, Stack } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { supabase } from '@/lib/supabase';
+import React, { useState, useCallback } from "react";
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, Stack } from "expo-router";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useScreenRefresh } from "@/hooks/useScreenRefresh";
+import { supabase } from "@/lib/supabase";
 
 interface WalkData {
   id: string;
@@ -24,19 +25,21 @@ export default function MyWatchesScreen() {
   const [watches, setWatches] = useState<WatchedWalk[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadWatches();
-  }, []);
-
-  const loadWatches = async () => {
+  const [failed, setFailed] = useState(false);
+  const loadWatches = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return;
 
       // Get walks where user is a watcher
       const { data, error } = await supabase
-        .from('walk_watchers')
-        .select(`
+        .from("walk_watchers")
+        .select(
+          `
           id,
           walk:walks (
             id,
@@ -45,35 +48,46 @@ export default function MyWatchesScreen() {
             started_at,
             user_id
           )
-        `)
-        .eq('watcher_user_id', user.id)
-        .order('created_at', { ascending: false });
+        `,
+        )
+        .eq("watcher_user_id", user.id)
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       setWatches(data || []);
-    } catch (error) {
-      console.error('Error loading watches:', error);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+  useScreenRefresh(loadWatches);
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return '#3B82F6';
-      case 'alert': return '#EF4444';
-      case 'completed': return '#22C55E';
-      default: return '#9CA3AF';
+      case "active":
+        return "#3B82F6";
+      case "alert":
+        return "#EF4444";
+      case "completed":
+        return "#22C55E";
+      default:
+        return "#9CA3AF";
     }
   };
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'active': return 'Walking';
-      case 'alert': return 'Alert!';
-      case 'completed': return 'Completed';
-      case 'cancelled': return 'Cancelled';
-      default: return status;
+      case "active":
+        return "Walking";
+      case "alert":
+        return "Alert!";
+      case "completed":
+        return "Completed";
+      case "cancelled":
+        return "Cancelled";
+      default:
+        return status;
     }
   };
 
@@ -81,13 +95,17 @@ export default function MyWatchesScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'My Watches',
+          title: "My Watches",
           headerShown: true,
-          headerBackTitle: 'Back',
+          headerBackTitle: "Back",
         }}
       />
-      <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900" edges={['bottom']}>
-        <ScrollView className="flex-1 px-4" showsVerticalScrollIndicator={false}>
+      <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-900" edges={["bottom"]}>
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 130 }}
+          className="flex-1 px-4"
+          showsVerticalScrollIndicator={false}
+        >
           {/* Info Banner */}
           <View className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 mb-4 mt-2">
             <View className="flex-row items-start">
@@ -106,7 +124,12 @@ export default function MyWatchesScreen() {
           )}
 
           {/* Empty State */}
-          {!loading && watches.length === 0 && (
+          {failed && (
+            <TouchableOpacity onPress={loadWatches}>
+              <Text className="dark:text-white p-4">Unable to refresh watches. Tap to retry.</Text>
+            </TouchableOpacity>
+          )}
+          {!failed && !loading && watches.length === 0 && (
             <View className="bg-white dark:bg-gray-800 rounded-xl p-8 items-center mt-4">
               <View className="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-700 items-center justify-center mb-4">
                 <Ionicons name="eye-outline" size={32} color="#9CA3AF" />
@@ -132,10 +155,7 @@ export default function MyWatchesScreen() {
                   : 0;
 
                 return (
-                  <Animated.View
-                    key={watch.id}
-                    entering={FadeInDown.delay(index * 50).springify()}
-                  >
+                  <Animated.View key={watch.id} entering={FadeInDown.delay(index * 50).springify()}>
                     <TouchableOpacity
                       onPress={() => router.push(`/(tabs)/home/walk-with-me/watch/${walk.id}`)}
                       className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 active:opacity-80"
@@ -158,16 +178,18 @@ export default function MyWatchesScreen() {
                         </Text>
                       </View>
 
-                      {walk.status === 'active' && (
+                      {walk.status === "active" && (
                         <View className="flex-row items-center">
                           <Ionicons name="time" size={14} color="#9CA3AF" />
                           <Text className="text-sm text-gray-500 dark:text-gray-400 font-dm-sans ml-1">
-                            {timeAgo} minutes ago
+                            {walk.started_at
+                              ? "Started " + timeAgo + " minutes ago"
+                              : "Not started"}
                           </Text>
                         </View>
                       )}
 
-                      {walk.status === 'alert' && (
+                      {walk.status === "alert" && (
                         <View className="mt-2 bg-red-50 dark:bg-red-900/20 rounded-lg p-2">
                           <View className="flex-row items-center">
                             <Ionicons name="warning" size={14} color="#EF4444" />

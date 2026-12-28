@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { useFocusEffect } from "expo-router";
+import { useState, useCallback, useRef } from "react";
+import { useScreenRefresh } from "./useScreenRefresh";
 import { supabase } from "@/lib/supabase";
 import { Incident } from "@/types/incidents";
 import { parseIncidentLocation } from "@/utils/incidentLocation";
@@ -28,8 +28,13 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const revision = useRef(0);
+  const busy = useRef(false);
   const fetchReports = useCallback(
     async (page: number, append: boolean = false) => {
+      if (append && busy.current) return;
+      busy.current = true;
+      const request = ++revision.current;
       try {
         if (page === 1) {
           setLoading(true);
@@ -46,22 +51,17 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
         const from = (page - 1) * itemsPerPage;
         const to = from + itemsPerPage - 1;
 
-        // Get total count - ALL incidents from ALL users
-        const { count, error: countError } = await supabase
+        const {
+          data,
+          count,
+          error: fetchError,
+        } = await supabase
           .from("incidents")
-          .select("*", { count: "exact", head: true });
-        // Removed .eq("reported_by", user.id) to show ALL reports
-
-        if (countError) throw countError;
-
-        // Get paginated data - ALL incidents from ALL users
-        const { data, error: fetchError } = await supabase
-          .from("incidents")
-          .select("*")
-          // Removed .eq("reported_by", user.id) to show ALL reports
+          .select("*", { count: "exact" })
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .range(from, to);
-
+        if (request !== revision.current) return;
         if (fetchError) throw fetchError;
 
         // console.log('Raw incidents data:', data);
@@ -89,7 +89,9 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
         });
 
         if (append) {
-          setReports((prev) => [...prev, ...incidents]);
+          setReports((prev) =>
+            Array.from(new Map([...prev, ...incidents].map((item) => [item.id, item])).values()),
+          );
         } else {
           setReports(incidents);
         }
@@ -101,16 +103,15 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
         setCurrentPage(page);
         setHasMore(page < totalPages);
       } catch (err: any) {
-        console.error("Error fetching incidents:", err);
+        if (request !== revision.current) return;
         const errorMessage = err?.message || "Failed to load incidents";
         setError(errorMessage);
-        if (!append) {
-          setReports([]);
-          setTotalReports(0);
-        }
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (request === revision.current) {
+          busy.current = false;
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     [itemsPerPage, user],
@@ -118,7 +119,7 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    setCurrentPage(1);
+
     await fetchReports(1, false);
     setRefreshing(false);
   }, [fetchReports]);
@@ -129,11 +130,14 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
     }
   }, [currentPage, hasMore, loading, loadingMore, fetchReports]);
 
-  useFocusEffect(
+  useScreenRefresh(
     useCallback(() => {
       if (!authLoading && user) void fetchReports(1);
       else if (!authLoading) {
+        revision.current++;
+        busy.current = false;
         setReports([]);
+        setTotalReports(0);
         setLoading(false);
       }
     }, [authLoading, user, fetchReports]),

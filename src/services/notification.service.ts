@@ -44,7 +44,7 @@ export const notificationService = {
   /**
    * Get Expo push token
    */
-  async getExpoPushToken(): Promise<string | null> {
+  async getExpoPushToken(expectedUserId: string): Promise<string | null> {
     try {
       const hasPermission = await this.requestPermissions();
       if (!hasPermission) return null;
@@ -55,7 +55,7 @@ export const notificationService = {
       const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 
       // Save token to user profile
-      await this.savePushToken(token);
+      await this.savePushToken(token, expectedUserId);
 
       return token;
     } catch (error) {
@@ -67,12 +67,13 @@ export const notificationService = {
   /**
    * Save push token to user profile
    */
-  async savePushToken(token: string): Promise<void> {
+  async savePushToken(token: string, expectedUserId: string): Promise<void> {
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) throw new Error("Sign in before saving a push token");
+      if (!user || user.id !== expectedUserId)
+        throw new Error("Sign in before saving a push token");
 
       const { error } = await supabase
         .from("profiles")
@@ -129,22 +130,16 @@ export const notificationService = {
    * Handle notification tap
    */
   setupNotificationListeners(onNotificationTap: (data: any) => void): () => void {
-    // Handle notification received while app is foregrounded
-    const receivedSubscription = Notifications.addNotificationReceivedListener(() => {});
-
-    // Handle notification tap
-    const responseSubscription = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const data = response.notification.request.content.data;
-        onNotificationTap(data);
-      },
-    );
-
-    // Return cleanup function
-    return () => {
-      receivedSubscription.remove();
-      responseSubscription.remove();
+    let lastId: string | undefined;
+    const handle = (response: Notifications.NotificationResponse | null) => {
+      if (!response || response.notification.request.identifier === lastId) return;
+      lastId = response.notification.request.identifier;
+      Notifications.clearLastNotificationResponse();
+      onNotificationTap(response.notification.request.content.data || {});
     };
+    const listener = Notifications.addNotificationResponseReceivedListener(handle);
+    handle(Notifications.getLastNotificationResponse());
+    return () => listener.remove();
   },
 
   /**

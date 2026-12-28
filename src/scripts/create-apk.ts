@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 
-const { execSync } = require("child_process");
-const fs = require("fs");
-const path = require("path");
+import { execSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
 class AndroidBuilder {
   private projectRoot: string;
   private androidDir: string;
 
   constructor() {
-    this.projectRoot = path.resolve(__dirname, "../..");
+    this.projectRoot = path.resolve(import.meta.dirname, "../..");
     this.androidDir = path.join(this.projectRoot, "android");
   }
 

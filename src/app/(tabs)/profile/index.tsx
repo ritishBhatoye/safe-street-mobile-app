@@ -267,6 +267,11 @@ export default function ProfileScreen() {
           {/* Profile Actions */}
           <View className="px-4 mt-2">
             {/* Emergency Contacts Card */}
+            <Button
+              title="Walk history"
+              onPress={() => router.push("/(screens)/walk-history")}
+              variant="primary"
+            />
             <EmergencyContactsCard />
 
             {/* Edit Profile Card */}

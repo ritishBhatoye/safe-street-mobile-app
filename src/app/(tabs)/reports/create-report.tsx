@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Dimensions, Alert, useColorScheme } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, useColorScheme } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
@@ -16,7 +16,7 @@ import {
   IncidentFormValues 
 } from '@/utils/incidentValidation';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
 
 const CreateReportScreen = () => {
   const router = useRouter();
@@ -41,7 +41,7 @@ const CreateReportScreen = () => {
       setFieldValue('city', addressInfo.city || '');
       setFieldValue('state', addressInfo.state || '');
       setFieldValue('country', addressInfo.country || '');
-    } catch (err) {
+    } catch {
       Alert.alert('Location Error', 'Failed to get current location');
     } finally {
       setIsGettingLocation(false);
@@ -76,7 +76,7 @@ const CreateReportScreen = () => {
       const incidentData: CreateIncidentRequest = {
         type: values.type as any,
         severity: values.severity as any,
-        title: values.title,
+        title: values.title.trim(),
         description: values.description,
         latitude: values.latitude!,
         longitude: values.longitude!,
@@ -113,7 +113,7 @@ const CreateReportScreen = () => {
       const schema = getValidationSchemaForStep(step);
       await schema.validate(values, { abortEarly: false });
       return true;
-    } catch (err: any) {
+    } catch {
       return false;
     }
   };

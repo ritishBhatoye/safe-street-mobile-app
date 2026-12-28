@@ -2,15 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useRef } from "react";
-import {
-  Pressable,
-  StatusBar,
-  View,
-  Text,
-  KeyboardAvoidingView,
-  Platform,
-  Animated,
-} from "react-native";
+import { Pressable, StatusBar, View, Text, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 type IoniconName = keyof typeof Ionicons.glyphMap;
 const AuthWrapper = ({
@@ -99,11 +91,9 @@ const AuthWrapper = ({
       </Animated.View>
 
       {/* 📱 Form Section */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
-      >
+      <View className="flex-1">
         <Animated.ScrollView
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 20,
@@ -118,7 +108,7 @@ const AuthWrapper = ({
         >
           {children}
         </Animated.ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 };

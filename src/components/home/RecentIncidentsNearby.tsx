@@ -20,7 +20,7 @@ export const RecentIncidentsNearby: React.FC<RecentIncidentsNearbyProps> = ({ in
   useEffect(() => {
     opacity.value = withDelay(400, withSpring(1));
     translateY.value = withDelay(400, withSpring(0));
-  }, []);
+  }, [opacity, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
