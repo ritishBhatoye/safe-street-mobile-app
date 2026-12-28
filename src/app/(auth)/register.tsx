@@ -27,7 +27,7 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
-    if (!name || !email || !password || !confirmPassword) {
+    if (!name.trim() || !email.trim() || !password || !confirmPassword) {
       showToast.warning("Missing Fields", "Please fill in all fields");
       return;
     }
@@ -50,7 +50,11 @@ export default function RegisterScreen() {
     setLoading(true);
 
     try {
-      const { user, error } = await authService.signUp({ email, password, name });
+      const { user, error } = await authService.signUp({
+        email: email.trim(),
+        password,
+        name: name.trim(),
+      });
 
       if (error) {
         showToast.error("Registration Failed", error.message || "Failed to create account");
@@ -68,8 +72,9 @@ export default function RegisterScreen() {
           router.replace("./sign-in");
         }
       }
-    } catch (error) {
+    } catch {
       showToast.error("Error", "An unexpected error occurred");
+    } finally {
       setLoading(false);
     }
   };

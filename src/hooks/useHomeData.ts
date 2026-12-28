@@ -73,10 +73,16 @@ export const useHomeData = (): UseHomeDataResult => {
     fetchData();
 
     // Refresh community activity every 5 minutes
-    const interval = setInterval(async () => {
-      const activity = await homeService.getCommunityActivity();
-      setCommunityActivity(activity);
-    }, 5 * 60 * 1000);
+    const interval = setInterval(
+      async () => {
+        try {
+          setCommunityActivity(await homeService.getCommunityActivity());
+        } catch {
+          setCommunityActivity(null);
+        }
+      },
+      5 * 60 * 1000,
+    );
 
     return () => clearInterval(interval);
   }, [fetchData]);

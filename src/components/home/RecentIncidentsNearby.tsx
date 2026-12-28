@@ -1,6 +1,11 @@
 import React, { useEffect } from "react";
 import { View, Text, ScrollView } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withDelay } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withDelay,
+} from "react-native-reanimated";
 
 import { NearbyIncidentCard } from "./NearbyIncidentCard";
 
@@ -28,10 +33,10 @@ export const RecentIncidentsNearby: React.FC<RecentIncidentsNearbyProps> = ({ in
         <View className="bg-success-50 dark:bg-success-900/20 rounded-2xl p-6 items-center">
           <Text className="text-2xl mb-2">✨</Text>
           <Text className="text-base font-dm-sans-semibold text-success-700 dark:text-success-300 mb-1">
-            All Clear!
+            No recent reports
           </Text>
           <Text className="text-sm font-dm-sans text-success-600 dark:text-success-400 text-center">
-            No recent incidents in your area
+            No recent community reports nearby. This does not establish that the area is safe.
           </Text>
         </View>
       </Animated.View>

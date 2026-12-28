@@ -24,6 +24,7 @@ const OtpStep = ({
 }: OtpFormProps) => {
   const formik: FormikProps<OtpTypes> = useFormik<OtpTypes>({
     initialValues: initialValues,
+    enableReinitialize: true,
     validationSchema: otpSchema,
     onSubmit: (values) => {
       Keyboard.dismiss();
@@ -33,6 +34,7 @@ const OtpStep = ({
 
   // Handle OTP input
   const handleOTPChange = (index: number, value: string) => {
+    value = value.replace(/\D/g, "");
     if (value.length > 1) {
       // Handle paste
       const pastedCode = value.slice(0, 6).split("");
@@ -86,7 +88,8 @@ const OtpStep = ({
               onChangeText={(value) => handleOTPChange(index, value)}
               onKeyPress={({ nativeEvent }) => handleOTPKeyPress(index, nativeEvent.key)}
               keyboardType="number-pad"
-              maxLength={1}
+              maxLength={index === 0 ? 6 : 1}
+              textContentType={index === 0 ? "oneTimeCode" : "none"}
               className="h-14 flex-1 rounded-xl border-2 border-gray-300 bg-white text-center text-2xl font-dm-sans-bold text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
               style={{ minWidth: 45 }}
             />
@@ -121,7 +124,8 @@ const OtpStep = ({
       <Button
         title="Verify & Continue"
         onPress={handleSubmit}
-        disabled={formik.values.otp.join("").length !== 6}
+        loading={loading}
+        disabled={loading || formik.values.otp.join("").length !== 6}
         className="mb-4"
       />
     </>

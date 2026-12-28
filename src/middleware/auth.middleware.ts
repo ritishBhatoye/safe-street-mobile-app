@@ -1,5 +1,5 @@
-import { supabase } from '@/lib/supabase';
-import type { User } from '@supabase/supabase-js';
+import { supabase } from "@/lib/supabase";
+import type { User } from "@supabase/supabase-js";
 
 /**
  * Authentication middleware utilities
@@ -12,16 +12,19 @@ import type { User } from '@supabase/supabase-js';
  */
 export async function getCurrentUser(): Promise<User | null> {
   try {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+
     if (error) {
-      console.error('[Auth Middleware] Error getting session:', error);
+      console.error("[Auth Middleware] Error getting session:", error);
       return null;
     }
-    
+
     return session?.user ?? null;
   } catch (error) {
-    console.error('[Auth Middleware] Exception getting user:', error);
+    console.error("[Auth Middleware] Exception getting user:", error);
     return null;
   }
 }
@@ -42,25 +45,23 @@ export async function isAuthenticated(): Promise<boolean> {
  */
 export async function requireAuth(): Promise<User> {
   const user = await getCurrentUser();
-  
+
   if (!user) {
-    throw new Error('Authentication required. Please sign in to continue.');
+    throw new Error("Authentication required. Please sign in to continue.");
   }
-  
+
   // Verify user exists in database
   const { data: profile, error } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('id', user.id)
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
     .single();
-  
+
   if (error || !profile) {
     // User doesn't exist in database, clear session
-    console.log('[Auth Middleware] User not found in database, clearing session');
-    await supabase.auth.signOut();
-    throw new Error('User account not found. Please sign in again.');
+    throw new Error("Unable to verify your profile. Check your connection and try again.");
   }
-  
+
   return user;
 }
 
@@ -70,16 +71,19 @@ export async function requireAuth(): Promise<User> {
  */
 export async function getAuthToken(): Promise<string | null> {
   try {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+
     if (error) {
-      console.error('[Auth Middleware] Error getting token:', error);
+      console.error("[Auth Middleware] Error getting token:", error);
       return null;
     }
-    
+
     return session?.access_token ?? null;
   } catch (error) {
-    console.error('[Auth Middleware] Exception getting token:', error);
+    console.error("[Auth Middleware] Exception getting token:", error);
     return null;
   }
 }
@@ -91,15 +95,15 @@ export async function getAuthToken(): Promise<string | null> {
 export async function refreshSession(): Promise<boolean> {
   try {
     const { data, error } = await supabase.auth.refreshSession();
-    
+
     if (error) {
-      console.error('[Auth Middleware] Error refreshing session:', error);
+      console.error("[Auth Middleware] Error refreshing session:", error);
       return false;
     }
-    
+
     return data.session !== null;
   } catch (error) {
-    console.error('[Auth Middleware] Exception refreshing session:', error);
+    console.error("[Auth Middleware] Exception refreshing session:", error);
     return false;
   }
 }

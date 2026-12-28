@@ -1,17 +1,27 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter, Redirect } from 'expo-router';
-import MapView, { Marker, Polyline } from 'react-native-maps';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useWalk } from '@/hooks/useWalk';
-import { useLocationTracking } from '@/hooks/useLocationTracking';
+import React from "react";
+import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, Redirect } from "expo-router";
+import MapView, { Marker, Polyline } from "react-native-maps";
+import { LinearGradient } from "expo-linear-gradient";
+import { useWalk } from "@/hooks/useWalk";
+import { useLocationTracking } from "@/hooks/useLocationTracking";
 
 export default function ActiveWalkScreen() {
   const router = useRouter();
-  const { activeWalk, completeWalk, cancelWalk, createAlert } = useWalk();
-  const { currentLocation } = useLocationTracking(activeWalk?.id || null, true);
+  const { activeWalk, loading, error, refresh, completeWalk, cancelWalk, createAlert } = useWalk();
+  const { currentLocation, error: trackingError } = useLocationTracking(
+    activeWalk?.id || null,
+    !!activeWalk?.started_at,
+  );
+  if (loading) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
+  if (!activeWalk && error)
+    return (
+      <TouchableOpacity onPress={refresh} className="flex-1 items-center justify-center">
+        <Text>Unable to load your walk. Tap to retry.</Text>
+      </TouchableOpacity>
+    );
 
   // Redirect if no active walk
   if (!activeWalk) {
@@ -19,58 +29,79 @@ export default function ActiveWalkScreen() {
   }
 
   const handleComplete = () => {
-    Alert.alert(
-      'Arrived Safely?',
-      'Mark this walk as completed',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: "Yes, I'm Safe",
-          onPress: async () => {
+    Alert.alert("Arrived Safely?", "Mark this walk as completed", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Yes, I'm Safe",
+        onPress: async () => {
+          try {
             await completeWalk(activeWalk.id);
-            Alert.alert('Success', 'Walk completed! Stay safe.');
-            router.replace('/(tabs)/home');
-          },
+            router.replace("/(tabs)/home");
+          } catch {
+            Alert.alert("Unable to complete walk", "Please check your connection and retry.");
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const handleCancel = () => {
-    Alert.alert(
-      'Cancel Walk?',
-      'This will stop sharing your location',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Yes, Cancel',
-          style: 'destructive',
-          onPress: async () => {
+    Alert.alert("Cancel Walk?", "This will stop sharing your location", [
+      { text: "No", style: "cancel" },
+      {
+        text: "Yes, Cancel",
+        style: "destructive",
+        onPress: async () => {
+          try {
             await cancelWalk(activeWalk.id);
-            router.replace('/(tabs)/home');
-          },
+            router.replace("/(tabs)/home");
+          } catch {
+            Alert.alert("Unable to cancel walk", "Please retry.");
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const handleSOS = () => {
     Alert.alert(
-      '🚨 Emergency SOS',
-      'This will alert all watchers and emergency contacts',
+      "🚨 Emergency SOS",
+      "This records an alert for your connected watchers. It does not contact emergency services.",
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: 'Send SOS',
-          style: 'destructive',
+          text: "Send SOS",
+          style: "destructive",
           onPress: async () => {
-            await createAlert(activeWalk.id, 'sos', 'Emergency SOS triggered by user');
-            Alert.alert('SOS Sent', 'Your watchers have been notified');
+            try {
+              await createAlert(activeWalk.id, "sos", "Emergency SOS triggered by user");
+              Alert.alert(
+                "SOS recorded",
+                "Watchers can see the alert. Push delivery is not guaranteed. Contact emergency services directly if needed.",
+              );
+            } catch {
+              Alert.alert(
+                "SOS not recorded",
+                "Check your connection. Contact emergency services directly if needed.",
+              );
+            }
           },
         },
-      ]
+      ],
     );
   };
+
+  if (!activeWalk.started_at)
+    return (
+      <View className="flex-1 items-center justify-center p-6">
+        <Text className="mb-4 text-gray-900 dark:text-white">
+          This walk did not finish starting. Cancel it before starting another.
+        </Text>
+        <TouchableOpacity onPress={handleCancel}>
+          <Text className="text-red-500">Cancel unfinished walk</Text>
+        </TouchableOpacity>
+      </View>
+    );
 
   const timeElapsed = activeWalk.started_at
     ? Math.floor((Date.now() - new Date(activeWalk.started_at).getTime()) / 60000)
@@ -82,8 +113,9 @@ export default function ActiveWalkScreen() {
       <MapView
         style={{ flex: 1 }}
         initialRegion={{
-          latitude: currentLocation?.latitude || activeWalk.start_lat || 0,
-          longitude: currentLocation?.longitude || activeWalk.start_lng || 0,
+          latitude: currentLocation?.latitude ?? activeWalk.start_lat ?? activeWalk.destination_lat,
+          longitude:
+            currentLocation?.longitude ?? activeWalk.start_lng ?? activeWalk.destination_lng,
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         }}
@@ -123,22 +155,16 @@ export default function ActiveWalkScreen() {
       </MapView>
 
       {/* Top Info Card */}
-      <SafeAreaView className="absolute top-0 left-0 right-0" edges={['top']}>
+      <SafeAreaView className="absolute top-0 left-0 right-0" edges={["top"]}>
         <View className="mx-4 mt-4 bg-white/95 backdrop-blur rounded-2xl p-4 shadow-lg">
           <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-lg font-dm-sans-bold text-gray-900">
-              Walking to
-            </Text>
+            <Text className="text-lg font-dm-sans-bold text-gray-900">Walking to</Text>
             <View className="flex-row items-center">
               <View className="w-2 h-2 rounded-full bg-green-500 mr-2" />
-              <Text className="text-sm font-dm-sans text-gray-600">
-                {timeElapsed} min
-              </Text>
+              <Text className="text-sm font-dm-sans text-gray-600">{timeElapsed} min</Text>
             </View>
           </View>
-          <Text className="text-gray-600 font-dm-sans">
-            {activeWalk.destination_address}
-          </Text>
+          <Text className="text-gray-600 font-dm-sans">{activeWalk.destination_address}</Text>
           {activeWalk.estimated_duration && (
             <Text className="text-sm text-gray-500 font-dm-sans mt-1">
               ETA: {activeWalk.estimated_duration} minutes
@@ -149,32 +175,18 @@ export default function ActiveWalkScreen() {
 
       {/* Bottom Actions */}
       <View className="absolute bottom-0 left-0 right-0 pb-8 px-4">
-        {/* Test Watcher View Button (Development) */}
-        <TouchableOpacity
-          onPress={() => router.push(`/(tabs)/home/walk-with-me/watch/${activeWalk.id}`)}
-          className="mb-2 bg-purple-500/95 backdrop-blur rounded-xl py-2 items-center"
-        >
-          <View className="flex-row items-center">
-            <Ionicons name="eye" size={16} color="white" />
-            <Text className="text-white font-dm-sans text-sm ml-2">
-              View as Watcher (Test)
-            </Text>
-          </View>
-        </TouchableOpacity>
-
+        <Text className="text-center bg-white rounded-lg p-2 mb-2 text-gray-800">
+          {trackingError ||
+            "Foreground sharing only. Keep this screen open. Dashed line is direction, not navigation."}
+        </Text>
         {/* SOS Button */}
-        <TouchableOpacity
-          onPress={handleSOS}
-          className="mb-4 overflow-hidden rounded-full"
-        >
+        <TouchableOpacity onPress={handleSOS} className="mb-4 overflow-hidden rounded-full">
           <LinearGradient
-            colors={['#EF4444', '#DC2626']}
+            colors={["#EF4444", "#DC2626"]}
             className="py-4 items-center flex-row justify-center"
           >
             <Ionicons name="warning" size={24} color="white" />
-            <Text className="text-white font-dm-sans-bold text-lg ml-2">
-              EMERGENCY SOS
-            </Text>
+            <Text className="text-white font-dm-sans-bold text-lg ml-2">EMERGENCY SOS</Text>
           </LinearGradient>
         </TouchableOpacity>
 
@@ -186,15 +198,9 @@ export default function ActiveWalkScreen() {
           >
             <Text className="text-gray-700 font-dm-sans-semibold">Cancel</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity
-            onPress={handleComplete}
-            className="flex-1 overflow-hidden rounded-xl"
-          >
-            <LinearGradient
-              colors={['#22C55E', '#16A34A']}
-              className="py-3 items-center"
-            >
+
+          <TouchableOpacity onPress={handleComplete} className="flex-1 overflow-hidden rounded-xl">
+            <LinearGradient colors={["#22C55E", "#16A34A"]} className="py-3 items-center">
               <Text className="text-white font-dm-sans-semibold">I&apos;m Safe</Text>
             </LinearGradient>
           </TouchableOpacity>

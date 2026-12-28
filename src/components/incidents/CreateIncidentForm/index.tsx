@@ -1,34 +1,34 @@
-import React from 'react';
-import { View, TouchableOpacity, Text, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
-import { BlurView } from 'expo-blur';
-import { FormikProps } from 'formik';
-import { IncidentFormValues } from '@/utils/incidentValidation';
-import { IncidentType, IncidentSeverity } from '@/constants/incidents';
-import { IncidentTypeStep } from './Steps/IncidentTypeStep';
-import { SeverityDetailsStep } from './Steps/SeverityDetailsStep';
-import { LocationDescriptionStep } from './Steps/LocationDescriptionStep';
-import { ReanimatedBackground } from './ReanimatedBackground';
-import { ReanimatedStepTransition } from './ReanimatedStepTransition';
-import { ReanimatedButton } from './ReanimatedButton';
-import { LoadingOverlay } from './LoadingOverlay';
+import React from "react";
+import { View, TouchableOpacity, Text, ScrollView } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { BlurView } from "expo-blur";
+import { FormikProps } from "formik";
+import { IncidentFormValues } from "@/utils/incidentValidation";
+import { IncidentType, IncidentSeverity } from "@/constants/incidents";
+import { IncidentTypeStep } from "./Steps/IncidentTypeStep";
+import { SeverityDetailsStep } from "./Steps/SeverityDetailsStep";
+import { LocationDescriptionStep } from "./Steps/LocationDescriptionStep";
+import { ReanimatedBackground } from "./ReanimatedBackground";
+import { ReanimatedStepTransition } from "./ReanimatedStepTransition";
+import { ReanimatedButton } from "./ReanimatedButton";
+import { LoadingOverlay } from "./LoadingOverlay";
 
 interface CreateIncidentFormProps {
   // Formik Props
   formikProps: FormikProps<IncidentFormValues>;
-  
+
   // Step Management
   currentStep: number;
   onStepChange: (step: number) => void;
-  
+
   // Actions
   onCancel?: () => void;
-  
+
   // State
   isLoading: boolean;
   isGettingLocation: boolean;
-  
+
   // Handlers
   onGetLocation: () => void;
   onPickOnMap: () => void;
@@ -47,11 +47,7 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
   validateCurrentStep,
 }) => {
   const { values, errors, touched, setFieldValue, handleSubmit } = formikProps;
-  const stepTitles = [
-    'Select Incident Type',
-    'Set Severity & Title', 
-    'Add Location & Details'
-  ];
+  const stepTitles = ["Select Incident Type", "Set Severity & Title", "Add Location & Details"];
 
   const nextStep = async () => {
     if (currentStep < 3) {
@@ -75,7 +71,12 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
       case 2:
         return !!values.severity && !!values.title?.trim() && !errors.severity && !errors.title;
       case 3:
-        return !!values.latitude && !!values.longitude && !errors.latitude && !errors.longitude;
+        return (
+          values.latitude != null &&
+          values.longitude != null &&
+          !errors.latitude &&
+          !errors.longitude
+        );
       default:
         return false;
     }
@@ -84,7 +85,7 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
   // Get current step errors
   const getCurrentStepErrors = () => {
     const stepErrors: string[] = [];
-    
+
     switch (currentStep) {
       case 1:
         if (touched.type && errors.type) stepErrors.push(errors.type);
@@ -99,7 +100,7 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
         if (touched.description && errors.description) stepErrors.push(errors.description);
         break;
     }
-    
+
     return stepErrors;
   };
 
@@ -109,7 +110,7 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
         return (
           <IncidentTypeStep
             selectedType={values.type as IncidentType}
-            onTypeSelect={(type: IncidentType) => setFieldValue('type', type)}
+            onTypeSelect={(type: IncidentType) => setFieldValue("type", type)}
             error={touched.type ? errors.type : undefined}
           />
         );
@@ -118,8 +119,8 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
           <SeverityDetailsStep
             selectedSeverity={values.severity as IncidentSeverity}
             title={values.title}
-            onSeveritySelect={(severity: IncidentSeverity) => setFieldValue('severity', severity)}
-            onTitleChange={(title: string) => setFieldValue('title', title)}
+            onSeveritySelect={(severity: IncidentSeverity) => setFieldValue("severity", severity)}
+            onTitleChange={(title: string) => setFieldValue("title", title)}
             severityError={touched.severity ? errors.severity : undefined}
             titleError={touched.title ? errors.title : undefined}
           />
@@ -134,11 +135,11 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
             isGettingLocation={isGettingLocation}
             onGetLocation={onGetLocation}
             onPickOnMap={onPickOnMap}
-            onDescriptionChange={(description: string) => setFieldValue('description', description)}
+            onDescriptionChange={(description: string) => setFieldValue("description", description)}
             locationError={
-              (touched.latitude && errors.latitude) || 
-              (touched.longitude && errors.longitude) ? 
-              'Location is required' : undefined
+              (touched.latitude && errors.latitude) || (touched.longitude && errors.longitude)
+                ? "Location is required"
+                : undefined
             }
             descriptionError={touched.description ? errors.description : undefined}
           />
@@ -174,9 +175,9 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
 
         {/* Reanimated Step Transition */}
         <Animated.View entering={FadeInDown.delay(100)}>
-          <ReanimatedStepTransition 
-            currentStep={currentStep} 
-            totalSteps={3} 
+          <ReanimatedStepTransition
+            currentStep={currentStep}
+            totalSteps={3}
             stepTitles={stepTitles}
           />
         </Animated.View>
@@ -202,7 +203,7 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
                   height={50}
                 />
               )}
-              
+
               {currentStep < 3 ? (
                 <ReanimatedButton
                   title="Continue"
@@ -215,7 +216,7 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
                 />
               ) : (
                 <ReanimatedButton
-                  title={isLoading ? 'Submitting...' : 'Submit Report'}
+                  title={isLoading ? "Submitting..." : "Submit Report"}
                   onPress={() => handleSubmit()}
                   disabled={!canProceedToNextStep()}
                   loading={isLoading}
@@ -226,15 +227,10 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
                 />
               )}
             </View>
-            
+
             {currentStep === 1 && onCancel && (
-              <TouchableOpacity
-                onPress={onCancel}
-                className="mt-4 p-3"
-              >
-                <Text className="text-center text-gray-500 font-dm-sans">
-                  Cancel
-                </Text>
+              <TouchableOpacity onPress={onCancel} className="mt-4 p-3">
+                <Text className="text-center text-gray-500 font-dm-sans">Cancel</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -242,8 +238,8 @@ export const CreateIncidentForm: React.FC<CreateIncidentFormProps> = ({
       </Animated.View>
 
       {/* Loading Overlay */}
-      <LoadingOverlay 
-        visible={isLoading} 
+      <LoadingOverlay
+        visible={isLoading}
         message="Creating your safety report and notifying the community..."
       />
     </View>

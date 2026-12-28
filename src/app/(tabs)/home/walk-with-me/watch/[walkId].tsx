@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import MapView, { Marker, Polyline, Circle } from 'react-native-maps';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
-import { useWalkWatcher } from '@/hooks/useWalkWatcher';
+import React, { useState } from "react";
+import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import MapView, { Marker, Polyline, Circle } from "react-native-maps";
+import { LinearGradient } from "expo-linear-gradient";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { useWalkWatcher } from "@/hooks/useWalkWatcher";
 
 // Helper function to format time ago
 const formatTimeAgo = (date: Date) => {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return "just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
@@ -24,7 +24,6 @@ export default function WatchWalkScreen() {
   const { walkId } = useLocalSearchParams<{ walkId: string }>();
   const { walk, liveLocation, alerts, loading, error } = useWalkWatcher(walkId);
   const [mapReady, setMapReady] = useState(false);
-    console.log(' walk :- ', walk)
   if (loading) {
     return (
       <View className="flex-1 bg-white dark:bg-gray-900 items-center justify-center">
@@ -44,7 +43,7 @@ export default function WatchWalkScreen() {
           Walk Not Found
         </Text>
         <Text className="text-gray-600 dark:text-gray-400 font-dm-sans text-center mt-2">
-          {error || 'This walk may have been completed or cancelled'}
+          {error || "This walk may have been completed or cancelled"}
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
@@ -56,27 +55,31 @@ export default function WatchWalkScreen() {
     );
   }
 
-  const currentLat = liveLocation?.latitude || walk.last_lat || walk.start_lat || 0;
-  const currentLng = liveLocation?.longitude || walk.last_lng || walk.start_lng || 0;
+  const currentLat =
+    liveLocation?.latitude ?? walk.last_lat ?? walk.start_lat ?? walk.destination_lat;
+  const currentLng =
+    liveLocation?.longitude ?? walk.last_lng ?? walk.start_lng ?? walk.destination_lng;
 
   const timeElapsed = walk.started_at
     ? Math.floor((Date.now() - new Date(walk.started_at).getTime()) / 60000)
     : 0;
 
-  const isActive = walk.status === 'active';
-  const isAlert = walk.status === 'alert';
-  const isCompleted = walk.status === 'completed';
+  const isActive = walk.status === "active";
+  const isAlert = walk.status === "alert";
+  const isCompleted = walk.status === "completed";
 
   const getStatusColor = () => {
-    if (isCompleted) return '#22C55E';
-    if (isAlert) return '#EF4444';
-    return '#3B82F6';
+    if (isCompleted) return "#22C55E";
+    if (isAlert) return "#EF4444";
+    return "#3B82F6";
   };
 
   const getStatusText = () => {
-    if (isCompleted) return 'Arrived Safely';
-    if (isAlert) return 'Alert!';
-    return 'Walking';
+    if (!walk.started_at && walk.status === "active") return "Not started";
+    if (isCompleted) return "Arrived Safely";
+    if (walk.status === "cancelled") return "Cancelled";
+    if (isAlert) return "Alert!";
+    return "Walking";
   };
 
   return (
@@ -93,7 +96,7 @@ export default function WatchWalkScreen() {
         onMapReady={() => setMapReady(true)}
       >
         {/* Current Location Marker */}
-        {(liveLocation || walk.last_lat) && (
+        {(liveLocation || walk.last_lat != null) && (
           <>
             <Marker
               coordinate={{
@@ -104,7 +107,7 @@ export default function WatchWalkScreen() {
             >
               <View className="items-center">
                 <LinearGradient
-                  colors={isAlert ? ['#EF4444', '#DC2626'] : ['#3B82F6', '#2563EB']}
+                  colors={isAlert ? ["#EF4444", "#DC2626"] : ["#3B82F6", "#2563EB"]}
                   className="w-14 h-14 rounded-full items-center justify-center border-4 border-white shadow-lg"
                 >
                   <Ionicons name="person" size={28} color="white" />
@@ -145,7 +148,7 @@ export default function WatchWalkScreen() {
         </Marker>
 
         {/* Route Line */}
-        {(liveLocation || walk.last_lat) && (
+        {(liveLocation || walk.last_lat != null) && (
           <Polyline
             coordinates={[
               {
@@ -165,7 +168,7 @@ export default function WatchWalkScreen() {
       </MapView>
 
       {/* Top Status Card */}
-      <SafeAreaView className="absolute top-0 left-0 right-0" edges={['top']}>
+      <SafeAreaView className="absolute top-0 left-0 right-0" edges={["top"]}>
         <Animated.View entering={FadeInDown.delay(200)} className="mx-4 mt-4">
           <View className="bg-white/95 dark:bg-gray-800/95 backdrop-blur rounded-2xl p-4 shadow-lg">
             {/* Header */}
@@ -213,9 +216,20 @@ export default function WatchWalkScreen() {
             {/* Last Update */}
             {walk.last_location_update && (
               <View className="flex-row items-center mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-                <Ionicons name="radio-button-on" size={12} color="#22C55E" />
+                <Ionicons
+                  name="radio-button-on"
+                  size={12}
+                  color={
+                    Date.now() - Date.parse(walk.last_location_update) > 30000
+                      ? "#EF4444"
+                      : "#22C55E"
+                  }
+                />
                 <Text className="text-xs text-gray-500 dark:text-gray-500 font-dm-sans ml-1">
-                  Updated {formatTimeAgo(new Date(walk.last_location_update))}
+                  Last location {formatTimeAgo(new Date(walk.last_location_update))}
+                  {Date.now() - Date.parse(walk.last_location_update) > 30000
+                    ? " · may be stale"
+                    : ""}
                 </Text>
               </View>
             )}
@@ -254,20 +268,26 @@ export default function WatchWalkScreen() {
           <Animated.View entering={FadeInUp.delay(400)}>
             <TouchableOpacity
               onPress={() => {
-                Alert.alert(
-                  'Contact Walker',
-                  'Call or message the person?',
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Call', onPress: () => {/* Implement call */} },
-                    { text: 'Message', onPress: () => {/* Implement message */} },
-                  ]
-                );
+                Alert.alert("Contact Walker", "Call or message the person?", [
+                  { text: "Cancel", style: "cancel" },
+                  {
+                    text: "Call",
+                    onPress: () => {
+                      /* Implement call */
+                    },
+                  },
+                  {
+                    text: "Message",
+                    onPress: () => {
+                      /* Implement message */
+                    },
+                  },
+                ]);
               }}
               className="overflow-hidden rounded-xl shadow-lg"
             >
               <LinearGradient
-                colors={['#3B82F6', '#2563EB']}
+                colors={["#3B82F6", "#2563EB"]}
                 className="py-4 items-center flex-row justify-center"
               >
                 <Ionicons name="call" size={20} color="white" />
@@ -287,9 +307,7 @@ export default function WatchWalkScreen() {
             <View className="bg-green-500/95 backdrop-blur rounded-xl p-4 shadow-lg">
               <View className="flex-row items-center justify-center">
                 <Ionicons name="checkmark-circle" size={24} color="white" />
-                <Text className="text-white font-dm-sans-bold text-lg ml-2">
-                  Arrived Safely!
-                </Text>
+                <Text className="text-white font-dm-sans-bold text-lg ml-2">Arrived Safely!</Text>
               </View>
               {walk.completed_at && (
                 <Text className="text-white/80 font-dm-sans text-sm text-center mt-1">

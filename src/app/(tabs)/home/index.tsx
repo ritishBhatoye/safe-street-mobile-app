@@ -48,6 +48,8 @@ export default function HomeScreen() {
           <Text className="text-sm font-dm-sans text-gray-600 dark:text-gray-400 text-center mb-4">
             {error}
           </Text>
+          <QuickActions />
+          <EmergencyCard />
           <View className="bg-primary-500 px-6 py-3 rounded-xl" onTouchEnd={onRefresh}>
             <Text className="text-white font-dm-sans-semibold">Try Again</Text>
           </View>

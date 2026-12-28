@@ -1,7 +1,7 @@
 interface NearbyIncidentType {
   id: string;
   title: string;
-  type: "incident" | "hazard" | "maintenance" | "other";
+  type: string;
   priority: "low" | "medium" | "high" | "critical";
   location: string;
   latitude: number;
@@ -10,7 +10,7 @@ interface NearbyIncidentType {
   created_at: string;
 }
 
- interface HotspotType {
+interface HotspotType {
   location: string;
   latitude: number;
   longitude: number;
@@ -18,13 +18,13 @@ interface NearbyIncidentType {
   distance?: number; // in km
 }
 
- interface CommunityActivityType {
+interface CommunityActivityType {
   new_reports_24h: number;
-  confirmations_24h: number;
+  confirmations_24h: number | null;
 }
 
 interface SafetyScoreType {
   score: number; // 0-10
   location: string;
-  trend: "up" | "down" | "stable";
+  trend: "up" | "down" | "stable" | "unknown";
 }

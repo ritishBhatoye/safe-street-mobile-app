@@ -1,34 +1,37 @@
-import { router } from 'expo-router';
-import React, { useRef } from 'react';
-import { Animated, Pressable, ScrollView, StatusBar, Text, View } from 'react-native';
+import { router } from "expo-router";
+import React, { useRef } from "react";
+import * as Location from "expo-location";
+import * as ImagePicker from "expo-image-picker";
+import { notificationService } from "@/services/notification.service";
+import { Alert, Animated, Pressable, ScrollView, StatusBar, Text, View } from "react-native";
 
 const PERMISSIONS = [
   {
     id: 1,
-    icon: '📍',
-    title: 'Location Access',
-    description: 'See incidents near you and report from your current location',
+    icon: "📍",
+    title: "Location Access",
+    description: "See incidents near you and report from your current location",
     required: true,
-    color: 'bg-primary-50 dark:bg-primary-900/30',
-    iconBg: 'bg-primary-100 dark:bg-primary-800/50',
+    color: "bg-primary-50 dark:bg-primary-900/30",
+    iconBg: "bg-primary-100 dark:bg-primary-800/50",
   },
   {
     id: 2,
-    icon: '🔔',
-    title: 'Notifications',
-    description: 'Get real-time alerts about safety incidents in your area',
+    icon: "🔔",
+    title: "Notifications",
+    description: "Receive notifications for shared walks",
     required: false,
-    color: 'bg-tertiary-50 dark:bg-tertiary-900/30',
-    iconBg: 'bg-tertiary-100 dark:bg-tertiary-800/50',
+    color: "bg-tertiary-50 dark:bg-tertiary-900/30",
+    iconBg: "bg-tertiary-100 dark:bg-tertiary-800/50",
   },
   {
     id: 3,
-    icon: '📷',
-    title: 'Camera & Photos',
-    description: 'Add photos to your incident reports for better context',
+    icon: "📷",
+    title: "Camera & Photos",
+    description: "Choose a profile photo",
     required: false,
-    color: 'bg-secondary-50 dark:bg-secondary-900/30',
-    iconBg: 'bg-secondary-100 dark:bg-secondary-800/50',
+    color: "bg-secondary-50 dark:bg-secondary-900/30",
+    iconBg: "bg-secondary-100 dark:bg-secondary-800/50",
   },
 ];
 
@@ -37,10 +40,10 @@ export default function PermissionsScreen() {
     PERMISSIONS.map(() => ({
       scale: new Animated.Value(1),
       opacity: new Animated.Value(1),
-    }))
+    })),
   ).current;
 
-  const handlePermissionPress = (index: number) => {
+  const handlePermissionPress = async (index: number) => {
     Animated.sequence([
       Animated.parallel([
         Animated.timing(animatedValues[index].scale, {
@@ -68,25 +71,34 @@ export default function PermissionsScreen() {
       ]),
     ]).start();
 
-    // Here you would request the actual permission
-    // For now, just simulate it
-    setTimeout(() => {
-      // Request permission logic here
-    }, 300);
+    try {
+      const granted =
+        index === 0
+          ? (await Location.requestForegroundPermissionsAsync()).granted
+          : index === 1
+            ? await notificationService.requestPermissions()
+            : (await ImagePicker.requestMediaLibraryPermissionsAsync()).granted;
+      Alert.alert(
+        granted ? "Permission granted" : "Permission not granted",
+        granted ? "You can continue." : "You can change it in device settings later.",
+      );
+    } catch {
+      Alert.alert("Permission unavailable", "You can try again in device settings.");
+    }
   };
 
   const handleContinue = () => {
-    router.replace('/(auth)/sign-in');
+    router.replace("/(auth)/sign-in");
   };
 
   const handleSkip = () => {
-    router.replace('/(auth)/sign-in');
+    router.replace("/(auth)/sign-in");
   };
 
   return (
     <View className="flex-1 bg-white dark:bg-gray-900">
       <StatusBar barStyle="dark-content" />
-      
+
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View className="mb-8 px-6 pt-16">
@@ -126,9 +138,7 @@ export default function PermissionsScreen() {
                       </Text>
                       {permission.required && (
                         <View className="rounded-full bg-primary-500 px-3 py-1">
-                          <Text className="text-xs font-semibold text-white">
-                            Required
-                          </Text>
+                          <Text className="text-xs font-semibold text-white">Required</Text>
                         </View>
                       )}
                     </View>
@@ -148,8 +158,8 @@ export default function PermissionsScreen() {
             🔒 Your Privacy Matters
           </Text>
           <Text className="text-sm leading-5 text-primary-600 dark:text-primary-400">
-            We only use these permissions to enhance your experience. You can change them
-            anytime in your device settings.
+            We only use these permissions to enhance your experience. You can change them anytime in
+            your device settings.
           </Text>
         </View>
       </ScrollView>

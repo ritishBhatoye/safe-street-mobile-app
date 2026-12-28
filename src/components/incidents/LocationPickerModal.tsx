@@ -1,15 +1,9 @@
-import React, { useState, useRef } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import { BlurView } from 'expo-blur';
-import { LocationService } from '@/utils/location';
+import React, { useState, useRef } from "react";
+import { View, Text, Modal, TouchableOpacity, ActivityIndicator } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
+import { BlurView } from "expo-blur";
+import { LocationService } from "@/utils/location";
 
 interface LocationPickerModalProps {
   visible: boolean;
@@ -40,7 +34,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
   } | null>(
     initialLatitude && initialLongitude
       ? { latitude: initialLatitude, longitude: initialLongitude }
-      : null
+      : null,
   );
   const [loading, setLoading] = useState(false);
   const [gettingCurrentLocation, setGettingCurrentLocation] = useState(false);
@@ -58,7 +52,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
         latitude: coords.latitude,
         longitude: coords.longitude,
       });
-      
+
       // Animate map to current location
       mapRef.current?.animateToRegion({
         latitude: coords.latitude,
@@ -67,7 +61,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
         longitudeDelta: 0.01,
       });
     } catch (error) {
-      console.error('Error getting current location:', error);
+      console.error("Error getting current location:", error);
     } finally {
       setGettingCurrentLocation(false);
     }
@@ -79,27 +73,27 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
     try {
       setLoading(true);
       const addressInfo = await LocationService.reverseGeocode(selectedLocation);
-      
+
       onSelectLocation({
         latitude: selectedLocation.latitude,
         longitude: selectedLocation.longitude,
-        address: addressInfo.address || '',
-        city: addressInfo.city || '',
-        state: addressInfo.state || '',
-        country: addressInfo.country || '',
+        address: addressInfo.address || "",
+        city: addressInfo.city || "",
+        state: addressInfo.state || "",
+        country: addressInfo.country || "",
       });
-      
+
       onClose();
     } catch (error) {
-      console.error('Error getting address:', error);
+      console.error("Error getting address:", error);
       // Still allow selection even if reverse geocoding fails
       onSelectLocation({
         latitude: selectedLocation.latitude,
         longitude: selectedLocation.longitude,
         address: `${selectedLocation.latitude.toFixed(6)}, ${selectedLocation.longitude.toFixed(6)}`,
-        city: '',
-        state: '',
-        country: '',
+        city: "",
+        state: "",
+        country: "",
       });
       onClose();
     } finally {
@@ -116,12 +110,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={false}
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
       <View className="flex-1 bg-white dark:bg-gray-900">
         {/* Header */}
         <View className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
@@ -147,7 +136,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
         <View className="flex-1">
           <MapView
             ref={mapRef}
-            provider={PROVIDER_GOOGLE}
+            provider={PROVIDER_DEFAULT}
             style={{ flex: 1 }}
             initialRegion={defaultRegion}
             onPress={handleMapPress}
@@ -182,7 +171,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
               disabled={gettingCurrentLocation}
               className="w-12 h-12 rounded-full bg-white dark:bg-gray-800 items-center justify-center shadow-lg"
               style={{
-                shadowColor: '#000',
+                shadowColor: "#000",
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.25,
                 shadowRadius: 4,
@@ -253,7 +242,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
               onPress={handleConfirm}
               disabled={!selectedLocation || loading}
               className={`flex-1 rounded-xl py-4 active:opacity-80 ${
-                !selectedLocation || loading ? 'bg-gray-400' : 'bg-blue-500'
+                !selectedLocation || loading ? "bg-gray-400" : "bg-blue-500"
               }`}
             >
               {loading ? (

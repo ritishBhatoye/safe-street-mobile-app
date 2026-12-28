@@ -1,236 +1,119 @@
 import { supabase } from "@/lib/supabase";
+import { parseIncidentLocation } from "@/utils/incidentLocation";
 import * as Location from "expo-location";
+import type { Incident } from "@/types/incidents";
 
+const priority = { safe: "low", caution: "medium", danger: "high", critical: "critical" } as const;
 
 export const homeService = {
-  /**
-   * Get user's current location
-   */
   async getCurrentLocation(): Promise<Location.LocationObject | null> {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        console.warn("Location permission denied");
-        return null;
-      }
-
-      const location = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      return location;
-    } catch (error) {
-      console.error("Error getting location:", error);
+      if (status !== "granted") return null;
+      return await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    } catch {
       return null;
     }
   },
 
-  /**
-   * Calculate distance between two coordinates (Haversine formula)
-   */
-  calculateDistance(
-    lat1: number,
-    lon1: number,
-    lat2: number,
-    lon2: number
-  ): number {
-    const R = 6371; // Earth's radius in km
-    const dLat = ((lat2 - lat1) * Math.PI) / 180;
-    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const rad = Math.PI / 180;
     const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
+      Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+    return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
   },
 
-  /**
-   * Get nearby incidents within radius
-   */
   async getNearbyIncidents(
     latitude: number,
     longitude: number,
-    radiusKm: number = 5
+    radiusKm = 5,
   ): Promise<NearbyIncidentType[]> {
-    try {
-      const { data, error } = await supabase
-        .from("reports")
-        .select("*")
-        .not("latitude", "is", null)
-        .not("longitude", "is", null)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-
-      // Filter by distance and calculate
-      const nearby = (data || [])
-        .map((report) => ({
-          ...report,
-          distance: this.calculateDistance(
-            latitude,
-            longitude,
-            report.latitude,
-            report.longitude
-          ),
-        }))
-        .filter((report) => report.distance <= radiusKm)
-        .sort((a, b) => a.distance - b.distance)
-        .slice(0, 10);
-
-      return nearby;
-    } catch (error) {
-      console.error("Error fetching nearby incidents:", error);
-      return [];
-    }
+    const { data, error } = await supabase.rpc("nearby_incidents", {
+      lat: latitude,
+      long: longitude,
+      radius_km: radiusKm,
+    });
+    if (error) throw error;
+    const since = Date.now() - 7 * 86400000;
+    return (data || [])
+      .flatMap((row: Incident) => {
+        const coords = parseIncidentLocation(row.location);
+        if (!coords || row.status !== "active" || Date.parse(row.created_at) < since) return [];
+        return [
+          {
+            id: row.id,
+            title: row.title,
+            type: row.type,
+            priority: priority[row.severity] || "medium",
+            location: row.address || row.city || "Reported location",
+            ...coords,
+            created_at: row.created_at,
+            distance: this.calculateDistance(
+              latitude,
+              longitude,
+              coords.latitude,
+              coords.longitude,
+            ),
+          },
+        ];
+      })
+      .sort((a: NearbyIncidentType, b: NearbyIncidentType) => a.distance! - b.distance!);
   },
 
-  /**
-   * Get hotspots (areas with multiple incidents)
-   */
-  async getHotspots(
-    latitude: number,
-    longitude: number,
-    radiusKm: number = 10
-  ): Promise<HotspotType[]> {
-    try {
-      const { data, error } = await supabase
-        .from("reports")
-        .select("location, latitude, longitude")
-        .not("latitude", "is", null)
-        .not("longitude", "is", null)
-        .gte(
-          "created_at",
-          new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-        );
-
-      if (error) throw error;
-
-      // Group by location and count
-      const locationMap = new Map<string, HotspotType>();
-      
-      (data || []).forEach((report) => {
-        const distance = this.calculateDistance(
-          latitude,
-          longitude,
-          report.latitude,
-          report.longitude
-        );
-
-        if (distance <= radiusKm) {
-          const key = report.location;
-          if (locationMap.has(key)) {
-            const existing = locationMap.get(key)!;
-            existing.incident_count++;
-          } else {
-            locationMap.set(key, {
-              location: report.location,
-              latitude: report.latitude,
-              longitude: report.longitude,
-              incident_count: 1,
-              distance,
-            });
-          }
-        }
-      });
-
-      // Filter hotspots (3+ incidents) and sort
-      return Array.from(locationMap.values())
-        .filter((hotspot) => hotspot.incident_count >= 3)
-        .sort((a, b) => b.incident_count - a.incident_count)
-        .slice(0, 3);
-    } catch (error) {
-      console.error("Error fetching hotspots:", error);
-      return [];
+  async getHotspots(latitude: number, longitude: number, radiusKm = 10): Promise<HotspotType[]> {
+    const reports = await this.getNearbyIncidents(latitude, longitude, radiusKm);
+    const groups = new Map<string, HotspotType>();
+    for (const report of reports) {
+      const key = `${report.latitude.toFixed(2)},${report.longitude.toFixed(2)}`;
+      const existing = groups.get(key);
+      if (existing) existing.incident_count++;
+      else
+        groups.set(key, {
+          location: report.location,
+          latitude: report.latitude,
+          longitude: report.longitude,
+          incident_count: 1,
+          distance: report.distance,
+        });
     }
+    return Array.from(groups.values())
+      .filter((group) => group.incident_count >= 3)
+      .sort((a, b) => b.incident_count - a.incident_count)
+      .slice(0, 3);
   },
 
-  /**
-   * Get community activity pulse
-   */
   async getCommunityActivity(): Promise<CommunityActivityType> {
-    try {
-      const twentyFourHoursAgo = new Date(
-        Date.now() - 24 * 60 * 60 * 1000
-      ).toISOString();
-
-      const { count: newReports, error: reportsError } = await supabase
-        .from("reports")
-        .select("*", { count: "exact", head: true })
-        .gte("created_at", twentyFourHoursAgo);
-
-      if (reportsError) throw reportsError;
-
-      // Mock confirmations for now (can be implemented with a confirmations table)
-      const confirmations = Math.floor((newReports || 0) * 1.5);
-
-      return {
-        new_reports_24h: newReports || 0,
-        confirmations_24h: confirmations,
-      };
-    } catch (error) {
-      console.error("Error fetching community activity:", error);
-      return {
-        new_reports_24h: 0,
-        confirmations_24h: 0,
-      };
-    }
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const { count, error } = await supabase
+      .from("incidents")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", since);
+    if (error) throw error;
+    return { new_reports_24h: count ?? 0, confirmations_24h: null };
   },
 
-  /**
-   * Calculate safety score based on nearby incidents
-   */
-  async getSafetyScore(
-    latitude: number,
-    longitude: number
-  ): Promise<SafetyScoreType> {
-    try {
-      const incidents = await this.getNearbyIncidents(latitude, longitude, 2);
-      
-      // Calculate score based on incident count and severity
-      let baseScore = 10;
-      
-      incidents.forEach((incident) => {
-        const severityWeight = {
-          critical: 2,
-          high: 1.5,
-          medium: 1,
-          low: 0.5,
-        }[incident.priority];
-
-        const distanceWeight = incident.distance! < 1 ? 1.5 : 1;
-        baseScore -= severityWeight * distanceWeight * 0.5;
-      });
-
-      const score = Math.max(0, Math.min(10, Math.round(baseScore)));
-
-      // Get location name
-      const [location] = await Location.reverseGeocodeAsync({
-        latitude,
-        longitude,
-      });
-
-      const locationName = location
-        ? `${location.city || location.district || "Unknown"}`
-        : "Current Location";
-
-      // Determine trend (mock for now)
-      const trend = score >= 7 ? "up" : score >= 4 ? "stable" : "down";
-
-      return {
-        score,
-        location: locationName,
-        trend,
-      };
-    } catch (error) {
-      console.error("Error calculating safety score:", error);
-      return {
-        score: 5,
-        location: "Current Location",
-        trend: "stable",
-      };
-    }
+  async getSafetyScore(latitude: number, longitude: number): Promise<SafetyScoreType | null> {
+    const incidents = await this.getNearbyIncidents(latitude, longitude, 2);
+    // No reports does not mean a location is safe.
+    if (incidents.length === 0) return null;
+    const weights = { critical: 2, high: 1.5, medium: 1, low: 0.5 };
+    const score = Math.max(
+      0,
+      Math.round(
+        10 -
+          incidents.reduce(
+            (sum, incident) =>
+              sum + weights[incident.priority] * (incident.distance! < 1 ? 1.5 : 1) * 0.5,
+            0,
+          ),
+      ),
+    );
+    const [location] = await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
+    return {
+      score,
+      location: location?.city || location?.district || "Current location",
+      trend: "unknown",
+    };
   },
 };

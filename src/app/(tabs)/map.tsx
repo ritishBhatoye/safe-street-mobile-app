@@ -5,6 +5,7 @@ import MapView, { Marker, PROVIDER_DEFAULT, Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
+import { parseIncidentLocation } from "@/utils/incidentLocation";
 import { Incident } from "@/types/incidents";
 
 export default function MapScreen() {
@@ -44,54 +45,20 @@ export default function MapScreen() {
     setLoadingIncidents(true);
     try {
       // Get incidents within 50km radius
-      const { data, error } = await supabase
-        .from("incidents")
-        .select("*")
-        .eq("status", "active")
-        .limit(100);
-
-      if (error) throw error;
-
-      const mappedIncidents: Incident[] = (data || []).map((item: any) => {
-        let latitude = lat;
-        let longitude = lng;
-
-        if (item.location) {
-          if (typeof item.location === "string") {
-            const match = item.location.match(/POINT\(([^ ]+) ([^ ]+)\)/);
-            if (match) {
-              longitude = parseFloat(match[1]);
-              latitude = parseFloat(match[2]);
-            }
-          } else if (item.location.coordinates) {
-            longitude = item.location.coordinates[0];
-            latitude = item.location.coordinates[1];
-          }
-        }
-
-        return {
-          id: item.id,
-          type: item.type,
-          severity: item.severity,
-          title: item.title,
-          description: item.description,
-          location: { latitude, longitude },
-          address: item.address,
-          city: item.city,
-          state: item.state,
-          country: item.country,
-          photos: item.photos || [],
-          reported_by: item.reported_by,
-          status: item.status,
-          confirmed_count: item.confirmed_count || 0,
-          created_at: item.created_at,
-          updated_at: item.updated_at,
-        };
+      const { data, error } = await supabase.rpc("nearby_incidents", {
+        lat,
+        long: lng,
+        radius_km: 50,
       });
-
+      if (error) throw error;
+      const mappedIncidents: Incident[] = (data || []).flatMap((item: any) => {
+        const location = parseIncidentLocation(item.location);
+        return location && item.status === "active" ? [{ ...item, location }] : [];
+      });
       setIncidents(mappedIncidents);
     } catch (error) {
       console.error("Error loading incidents:", error);
+      setErrorMsg("Unable to load nearby incidents. Please try again later.");
     } finally {
       setLoadingIncidents(false);
     }
@@ -99,8 +66,8 @@ export default function MapScreen() {
 
   // Default to Punjab, India if no location yet
   const initialRegion: Region = {
-    latitude: location?.coords.latitude || 30.7333,
-    longitude: location?.coords.longitude || 76.7794,
+    latitude: location?.coords.latitude ?? 30.7333,
+    longitude: location?.coords.longitude ?? 76.7794,
     latitudeDelta: 0.5,
     longitudeDelta: 0.5,
   };

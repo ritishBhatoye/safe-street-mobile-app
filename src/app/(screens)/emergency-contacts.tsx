@@ -1,43 +1,16 @@
-import { StyleSheet, ScrollView } from 'react-native';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { ScrollView, Text } from "react-native";
+import { EmergencyContactsCard } from "@/components/profile/EmergencyContactsCard";
 
 export default function EmergencyContactsScreen() {
   return (
-    <ThemedView style={styles.container}>
-      <ThemedView style={styles.header}>
-        <ThemedText type="title">Emergency Contacts</ThemedText>
-      </ThemedView>
-      <ScrollView style={styles.content}>
-        <ThemedView style={styles.section}>
-          <ThemedText type="subtitle">Default Contacts</ThemedText>
-          <ThemedText>911 - Emergency Services</ThemedText>
-          <ThemedText>Local Police Department</ThemedText>
-        </ThemedView>
-
-        <ThemedView style={styles.section}>
-          <ThemedText type="subtitle">Personal Contacts</ThemedText>
-          <ThemedText>Add your emergency contacts</ThemedText>
-        </ThemedView>
-      </ScrollView>
-    </ThemedView>
+    <ScrollView
+      className="flex-1 bg-gray-50 dark:bg-gray-900"
+      contentContainerStyle={{ padding: 16 }}
+    >
+      <Text className="mb-4 text-gray-600 dark:text-gray-300">
+        Manage trusted contacts for your walks. Saving a contact does not send them a message.
+      </Text>
+      <EmergencyContactsCard />
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    padding: 16,
-  },
-  content: {
-    flex: 1,
-    padding: 16,
-  },
-  section: {
-    marginBottom: 16,
-    padding: 16,
-    borderRadius: 8,
-  },
-});

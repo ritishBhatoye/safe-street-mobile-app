@@ -1,58 +1,44 @@
-import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
-import { notificationService } from '@/services/notification.service';
+import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { Platform } from "react-native";
+import { notificationService } from "@/services/notification.service";
+import { useAuth } from "@/contexts/AuthContext";
 
 export const useNotifications = () => {
   const router = useRouter();
+  const { user, recovering } = useAuth();
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
-
   useEffect(() => {
-    // Initialize notifications
-    const initialize = async () => {
+    setExpoPushToken(null);
+    setIsReady(false);
+    if (!user?.id || recovering || Platform.OS === "web") return;
+    let cancelled = false;
+    const init = async () => {
       try {
-        // Configure channels (Android)
         await notificationService.configureChannels();
-
-        // Get push token
         const token = await notificationService.getExpoPushToken();
-        setExpoPushToken(token);
-
-        setIsReady(true);
-      } catch (error) {
-        console.error('Error initializing notifications:', error);
+        if (!cancelled) {
+          setExpoPushToken(token);
+          setIsReady(!!token);
+        }
+      } catch {
+        /* Push permission or configuration unavailable */
       }
     };
-
-    initialize();
-
-    // Setup notification listeners
+    void init();
     const cleanup = notificationService.setupNotificationListeners((data) => {
-      handleNotificationTap(data);
+      if (
+        ["walk_started", "walk_alert", "walk_completed"].includes(data.type) &&
+        typeof data.walkId === "string"
+      ) {
+        router.push(`/(tabs)/home/walk-with-me/watch/${data.walkId}`);
+      }
     });
-
-    return cleanup;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleNotificationTap = (data: any) => {
-    console.log('Handling notification tap:', data);
-
-    switch (data.type) {
-      case 'walk_started':
-      case 'walk_alert':
-      case 'walk_completed':
-        if (data.walkId) {
-          router.push(`/(tabs)/home/walk-with-me/watch/${data.walkId}`);
-        }
-        break;
-      default:
-        console.log('Unknown notification type:', data.type);
-    }
-  };
-
-  return {
-    expoPushToken,
-    isReady,
-  };
+    return () => {
+      cancelled = true;
+      cleanup();
+    };
+  }, [user?.id, recovering, router]);
+  return { expoPushToken, isReady };
 };

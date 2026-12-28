@@ -1,26 +1,27 @@
-import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
-import { supabase } from '@/lib/supabase';
-import { 
-  Incident, 
-  CreateIncidentRequest, 
+import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
+import { parseIncidentLocation } from "@/utils/incidentLocation";
+import { supabase } from "@/lib/supabase";
+import {
+  Incident,
+  CreateIncidentRequest,
   UpdateIncidentRequest,
   NearbyIncidentsParams,
-  GetIncidentsParams 
-} from '@/types/incidents';
+  GetIncidentsParams,
+} from "@/types/incidents";
 
 export const incidentsApi = createApi({
-  reducerPath: 'incidentsApi',
+  reducerPath: "incidentsApi",
   baseQuery: fakeBaseQuery<string>(),
-  tagTypes: ['Incident'],
+  tagTypes: ["Incident"],
   endpoints: (builder) => ({
     // Get nearby incidents using PostGIS function
     getNearbyIncidents: builder.query<Incident[], NearbyIncidentsParams>({
       queryFn: async ({ lat, lng, radius = 5 }) => {
         try {
-          const { data, error } = await supabase.rpc('nearby_incidents', {
+          const { data, error } = await supabase.rpc("nearby_incidents", {
             lat,
             long: lng,
-            radius_km: radius
+            radius_km: radius,
           });
 
           if (error) {
@@ -28,35 +29,38 @@ export const incidentsApi = createApi({
           }
 
           // Transform PostGIS data to our format
-          const incidents: Incident[] = data?.map((incident: any) => ({
-            ...incident,
-            location: {
-              latitude: incident.location?.coordinates?.[1] || lat,
-              longitude: incident.location?.coordinates?.[0] || lng,
-            }
-          })) || [];
+          const incidents: Incident[] =
+            data?.map((incident: any) => ({
+              ...incident,
+              location: parseIncidentLocation(incident.location) ?? {
+                latitude: NaN,
+                longitude: NaN,
+              },
+            })) || [];
 
           return { data: incidents };
         } catch (error: any) {
-          return { error: error.message || 'Failed to fetch nearby incidents' };
+          return { error: error.message || "Failed to fetch nearby incidents" };
         }
       },
-      providesTags: ['Incident'],
+      providesTags: ["Incident"],
     }),
 
     // Create new incident
     createIncident: builder.mutation<Incident, CreateIncidentRequest>({
       queryFn: async (incidentData) => {
         try {
-          const { data: { user } } = await supabase.auth.getUser();
-          
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+
           if (!user) {
-            throw new Error('User not authenticated');
+            throw new Error("User not authenticated");
           }
 
           // Convert lat/lng to PostGIS POINT format
           const { data, error } = await supabase
-            .from('incidents')
+            .from("incidents")
             .insert({
               type: incidentData.type,
               severity: incidentData.severity,
@@ -69,7 +73,7 @@ export const incidentsApi = createApi({
               country: incidentData.country,
               photos: incidentData.photos || [],
               reported_by: user.id,
-              status: 'active',
+              status: "active",
               confirmed_count: 0,
             })
             .select()
@@ -85,15 +89,15 @@ export const incidentsApi = createApi({
             location: {
               latitude: incidentData.latitude,
               longitude: incidentData.longitude,
-            }
+            },
           };
 
           return { data: incident };
         } catch (error: any) {
-          return { error: error.message || 'Failed to create incident' };
+          return { error: error.message || "Failed to create incident" };
         }
       },
-      invalidatesTags: ['Incident'],
+      invalidatesTags: ["Incident"],
     }),
 
     // Get all incidents with pagination and filters
@@ -101,19 +105,19 @@ export const incidentsApi = createApi({
       queryFn: async ({ page = 1, limit = 20, type, severity, status }) => {
         try {
           let query = supabase
-            .from('incidents')
-            .select('*', { count: 'exact' })
-            .order('created_at', { ascending: false });
+            .from("incidents")
+            .select("*", { count: "exact" })
+            .order("created_at", { ascending: false });
 
           // Apply filters
           if (type) {
-            query = query.eq('type', type);
+            query = query.eq("type", type);
           }
           if (severity) {
-            query = query.eq('severity', severity);
+            query = query.eq("severity", severity);
           }
           if (status) {
-            query = query.eq('status', status);
+            query = query.eq("status", status);
           }
 
           // Apply pagination
@@ -128,25 +132,26 @@ export const incidentsApi = createApi({
           }
 
           // Transform PostGIS data to our format
-          const incidents: Incident[] = data?.map((incident: any) => ({
-            ...incident,
-            location: {
-              latitude: incident.location?.coordinates?.[1] || 0,
-              longitude: incident.location?.coordinates?.[0] || 0,
-            }
-          })) || [];
+          const incidents: Incident[] =
+            data?.map((incident: any) => ({
+              ...incident,
+              location: parseIncidentLocation(incident.location) ?? {
+                latitude: NaN,
+                longitude: NaN,
+              },
+            })) || [];
 
-          return { 
-            data: { 
-              incidents, 
-              total: count || 0 
-            } 
+          return {
+            data: {
+              incidents,
+              total: count || 0,
+            },
           };
         } catch (error: any) {
-          return { error: error.message || 'Failed to fetch incidents' };
+          return { error: error.message || "Failed to fetch incidents" };
         }
       },
-      providesTags: ['Incident'],
+      providesTags: ["Incident"],
     }),
 
     // Get incident by ID
@@ -154,9 +159,9 @@ export const incidentsApi = createApi({
       queryFn: async (id) => {
         try {
           const { data, error } = await supabase
-            .from('incidents')
-            .select('*')
-            .eq('id', id)
+            .from("incidents")
+            .select("*")
+            .eq("id", id)
             .single();
 
           if (error) {
@@ -166,35 +171,34 @@ export const incidentsApi = createApi({
           // Transform PostGIS data to our format
           const incident: Incident = {
             ...data,
-            location: {
-              latitude: data.location?.coordinates?.[1] || 0,
-              longitude: data.location?.coordinates?.[0] || 0,
-            }
+            location: parseIncidentLocation(data.location) ?? { latitude: NaN, longitude: NaN },
           };
 
           return { data: incident };
         } catch (error: any) {
-          return { error: error.message || 'Failed to fetch incident' };
+          return { error: error.message || "Failed to fetch incident" };
         }
       },
-      providesTags: (result, error, id) => [{ type: 'Incident', id }],
+      providesTags: (result, error, id) => [{ type: "Incident", id }],
     }),
 
     // Update incident
     updateIncident: builder.mutation<Incident, UpdateIncidentRequest>({
       queryFn: async ({ id, ...updateData }) => {
         try {
-          const { data: { user } } = await supabase.auth.getUser();
-          
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+
           if (!user) {
-            throw new Error('User not authenticated');
+            throw new Error("User not authenticated");
           }
 
           const { data, error } = await supabase
-            .from('incidents')
+            .from("incidents")
             .update(updateData)
-            .eq('id', id)
-            .eq('reported_by', user.id) // Only allow users to update their own incidents
+            .eq("id", id)
+            .eq("reported_by", user.id) // Only allow users to update their own incidents
             .select()
             .single();
 
@@ -205,35 +209,34 @@ export const incidentsApi = createApi({
           // Transform response to match our interface
           const incident: Incident = {
             ...data,
-            location: {
-              latitude: data.location?.coordinates?.[1] || 0,
-              longitude: data.location?.coordinates?.[0] || 0,
-            }
+            location: parseIncidentLocation(data.location) ?? { latitude: NaN, longitude: NaN },
           };
 
           return { data: incident };
         } catch (error: any) {
-          return { error: error.message || 'Failed to update incident' };
+          return { error: error.message || "Failed to update incident" };
         }
       },
-      invalidatesTags: (result, error, { id }) => [{ type: 'Incident', id }, 'Incident'],
+      invalidatesTags: (result, error, { id }) => [{ type: "Incident", id }, "Incident"],
     }),
 
     // Delete incident
     deleteIncident: builder.mutation<void, string>({
       queryFn: async (id) => {
         try {
-          const { data: { user } } = await supabase.auth.getUser();
-          
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+
           if (!user) {
-            throw new Error('User not authenticated');
+            throw new Error("User not authenticated");
           }
 
           const { error } = await supabase
-            .from('incidents')
+            .from("incidents")
             .delete()
-            .eq('id', id)
-            .eq('reported_by', user.id); // Only allow users to delete their own incidents
+            .eq("id", id)
+            .eq("reported_by", user.id); // Only allow users to delete their own incidents
 
           if (error) {
             throw new Error(error.message);
@@ -241,41 +244,27 @@ export const incidentsApi = createApi({
 
           return { data: undefined };
         } catch (error: any) {
-          return { error: error.message || 'Failed to delete incident' };
+          return { error: error.message || "Failed to delete incident" };
         }
       },
-      invalidatesTags: ['Incident'],
+      invalidatesTags: ["Incident"],
     }),
 
     // Confirm incident (increment confirmed_count)
     confirmIncident: builder.mutation<Incident, string>({
       queryFn: async (id) => {
         try {
-          const { data: { user } } = await supabase.auth.getUser();
-          
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+
           if (!user) {
-            throw new Error('User not authenticated');
+            throw new Error("User not authenticated");
           }
 
-          // First get current confirmed_count
-          const { data: currentIncident, error: fetchError } = await supabase
-            .from('incidents')
-            .select('confirmed_count')
-            .eq('id', id)
-            .single();
-
-          if (fetchError) {
-            throw new Error(fetchError.message);
-          }
-
-          // Increment confirmed_count
           const { data, error } = await supabase
-            .from('incidents')
-            .update({ confirmed_count: (currentIncident.confirmed_count || 0) + 1 })
-            .eq('id', id)
-            .select()
-            .single();
-
+            .rpc("confirm_incident", { incident_id: id })
+            .single<Incident>();
           if (error) {
             throw new Error(error.message);
           }
@@ -283,18 +272,15 @@ export const incidentsApi = createApi({
           // Transform response to match our interface
           const incident: Incident = {
             ...data,
-            location: {
-              latitude: data.location?.coordinates?.[1] || 0,
-              longitude: data.location?.coordinates?.[0] || 0,
-            }
+            location: parseIncidentLocation(data.location) ?? { latitude: NaN, longitude: NaN },
           };
 
           return { data: incident };
         } catch (error: any) {
-          return { error: error.message || 'Failed to confirm incident' };
+          return { error: error.message || "Failed to confirm incident" };
         }
       },
-      invalidatesTags: (result, error, id) => [{ type: 'Incident', id }, 'Incident'],
+      invalidatesTags: (result, error, id) => [{ type: "Incident", id }, "Incident"],
     }),
   }),
 });

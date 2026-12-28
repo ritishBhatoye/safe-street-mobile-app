@@ -27,12 +27,9 @@ export const CommunityActivityPulse: React.FC<CommunityActivityPulseProps> = ({ 
 
     // Pulse animation
     pulseScale.value = withRepeat(
-      withSequence(
-        withTiming(1.1, { duration: 1000 }),
-        withTiming(1, { duration: 1000 })
-      ),
+      withSequence(withTiming(1.1, { duration: 1000 }), withTiming(1, { duration: 1000 })),
       -1,
-      false
+      false,
     );
   }, []);
 
@@ -47,7 +44,10 @@ export const CommunityActivityPulse: React.FC<CommunityActivityPulseProps> = ({ 
 
   return (
     <Animated.View style={animatedStyle}>
-      <Card variant="elevated" className="bg-gradient-to-r from-primary-50 to-secondary-50 dark:from-primary-900/20 dark:to-secondary-900/20">
+      <Card
+        variant="elevated"
+        className="bg-gradient-to-r from-primary-50 to-secondary-50 dark:from-primary-900/20 dark:to-secondary-900/20"
+      >
         <View className="flex-row items-center">
           <Animated.View style={pulseStyle} className="mr-4">
             <View className="w-12 h-12 rounded-full bg-primary-500 items-center justify-center">
@@ -72,7 +72,7 @@ export const CommunityActivityPulse: React.FC<CommunityActivityPulseProps> = ({ 
               <View className="flex-row items-center gap-1">
                 <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
                 <Text className="text-sm font-dm-sans-semibold text-success-600 dark:text-success-400">
-                  {activity.confirmations_24h}
+                  {activity.confirmations_24h ?? "—"}
                 </Text>
                 <Text className="text-xs font-dm-sans text-gray-600 dark:text-gray-400">
                   confirms

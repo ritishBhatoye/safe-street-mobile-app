@@ -46,7 +46,7 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     // DM Sans
     "dm-sans-black": require("../../assets/fonts/DM_Sans/static/DMSans-Black.ttf"),
     "dm-sans-black-italic": require("../../assets/fonts/DM_Sans/static/DMSans-BlackItalic.ttf"),
@@ -71,16 +71,16 @@ export default function RootLayout() {
   const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
-    if (fontsLoaded) {
+    if (fontsLoaded || fontError) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded]);
+  }, [fontsLoaded, fontError]);
 
   const handleSplashComplete = () => {
     setShowSplash(false);
   };
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded && !fontError) {
     return null;
   }
 

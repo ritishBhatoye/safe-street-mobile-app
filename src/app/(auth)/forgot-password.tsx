@@ -5,6 +5,7 @@ import ForgotPasswordHeader from "@/components/auth/ForgotPasswordScreen /Forgot
 import OtpStep from "@/components/auth/ForgotPasswordScreen /OtpStep";
 import ResetPasswordStep from "@/components/auth/ForgotPasswordScreen /ResetPasswordStep";
 import SuccessStep from "@/components/auth/ForgotPasswordScreen /SuccessStep";
+import { useAuth } from "@/contexts/AuthContext";
 import { authService } from "@/services/auth.service";
 import { showToast } from "@/utils/toast";
 import { Ionicons } from "@expo/vector-icons";
@@ -20,10 +21,14 @@ import {
   View,
 } from "react-native";
 
-const TIMER_LENGTH = 600;
+const TIMER_LENGTH = 60;
 
 export default function ForgotPasswordScreen() {
-  const [step, setStep] = useState<Step>("email");
+  const { recovering } = useAuth();
+  const [step, setStep] = useState<Step>(recovering ? "password" : "email");
+  useEffect(() => {
+    if (recovering) setStep("password");
+  }, [recovering]);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
@@ -84,7 +89,8 @@ export default function ForgotPasswordScreen() {
       showToast.warning("Invalid OTP", "Please enter the 6-digit code");
       return;
     }
-    const result = await authService.verifyOTP(email, values.otp.toString());
+    setLoading(true);
+    const result = await authService.verifyOTP(email, otpCode);
 
     if (result.error) {
       showToast.error("Failed", result.error.message || "Failed to reset password");
@@ -92,6 +98,7 @@ export default function ForgotPasswordScreen() {
       return;
     }
 
+    setLoading(false);
     setStep("password");
   };
   // Step 3: Reset Password
@@ -108,35 +115,7 @@ export default function ForgotPasswordScreen() {
     setLoading(false);
     setStep("success");
     showToast.success("Success!", "Your password has been reset");
-
-    router.push("/(auth)/sign-in");
   };
-
-  // Handle OTP input
-  const handleOTPChange = (index: number, value: string) => {
-    if (value.length > 1) {
-      // Handle paste
-      const pastedCode = value.slice(0, 6).split("");
-      const newOtp = [...otp];
-      pastedCode.forEach((char, i) => {
-        if (i < 6) newOtp[i] = char;
-      });
-      setOtp(newOtp);
-      otpRefs.current[5]?.focus();
-      return;
-    }
-
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
-
-    // Auto-focus next input
-    if (value && index < 5) {
-      otpRefs.current[index + 1]?.focus();
-    }
-  };
-
-  // Handle OTP backspace
 
   // Resend OTP
   const handleResendOTP = async () => {
@@ -170,7 +149,11 @@ export default function ForgotPasswordScreen() {
       <ForgotPasswordHeader
         step={step}
         email={email}
-        onBackPress={() => (step === "email" ? router.back() : setStep("email"))}
+        onBackPress={() => {
+          if (!loading && step !== "password") {
+            step === "email" ? router.back() : setStep("email");
+          }
+        }}
       />
 
       <KeyboardAvoidingView
@@ -195,8 +178,8 @@ export default function ForgotPasswordScreen() {
                 otpRefs={otpRefs}
                 handleResendOTP={handleResendOTP}
                 loading={loading}
-                onSubmit={() => handleOTPChange}
-                initialValues={{ otp }}
+                onSubmit={handleVerifyOTP}
+                initialValues={{ email, otp }}
               />
             )}
 
@@ -211,7 +194,11 @@ export default function ForgotPasswordScreen() {
             )}
             {/* Back to Sign In */}
             <Pressable
-              onPress={() => router.back()}
+              onPress={async () => {
+                if (loading) return;
+                if (step === "password") await authService.signOut();
+                router.replace("/(auth)/sign-in");
+              }}
               className="flex-row items-center justify-center gap-2 py-3"
             >
               <Ionicons name="arrow-back" size={16} color="#3399FF" />

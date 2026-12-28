@@ -1,7 +1,6 @@
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { supabase } from "@/lib/supabase";
 
-
 export const profileApi = createApi({
   reducerPath: "profileApi",
   baseQuery: fakeBaseQuery(),
@@ -26,7 +25,7 @@ export const profileApi = createApi({
                 data: { user },
               } = await supabase.auth.getUser();
 
-              if (user) {
+              if (user?.id === userId) {
                 const newProfile = {
                   id: userId,
                   email: user.email || "",
@@ -61,14 +60,16 @@ export const profileApi = createApi({
       providesTags: ["Profile"],
     }),
 
-    updateProfile: builder.mutation<UserProfileType, { userId: string; data: ProfileUpdateDataType }>({
+    updateProfile: builder.mutation<
+      UserProfileType,
+      { userId: string; data: ProfileUpdateDataType }
+    >({
       queryFn: async ({ userId, data }) => {
         try {
           const updateData = {
             ...data,
             updated_at: new Date().toISOString(),
           };
-          console.log('DATA :- ',JSON.stringify(updateData,null,2))
           const { data: updatedData, error } = await supabase
             .from("profiles")
             .update(updateData)
@@ -113,7 +114,7 @@ export const profileApi = createApi({
 
           const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(fileName);
 
-          return { data: urlData.publicUrl };
+          return { data: `${urlData.publicUrl}?v=${Date.now()}` };
         } catch (error) {
           return { error: { status: "CUSTOM_ERROR", error: String(error) } };
         }

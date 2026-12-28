@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { walkService } from '@/services/walk.service';
+import { useState, useEffect } from "react";
+import { walkService } from "@/services/walk.service";
+import { WALK_CONFIG } from "@/constants/walk";
 
 export const useWalkWatcher = (walkId: string) => {
   const [walk, setWalk] = useState<Walk | null>(null);
@@ -8,54 +9,47 @@ export const useWalkWatcher = (walkId: string) => {
   const [alerts, setAlerts] = useState<WalkAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   useEffect(() => {
-    const loadWalkData = async () => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setLoading(true);
+    setWalk(null);
+    setLiveLocation(null);
+    const refresh = async () => {
       try {
-        setLoading(true);
-        const [walkData, watchersData, alertsData] = await Promise.all([
+        const [data, members, events] = await Promise.all([
           walkService.getWalk(walkId),
           walkService.getWatchers(walkId),
           walkService.getAlerts(walkId),
         ]);
-
-        setWalk(walkData);
-        setWatchers(watchersData);
-        setAlerts(alertsData);
-
-        // Set initial location from last known
-        if (walkData.last_lat && walkData.last_lng) {
-          setLiveLocation({
-            latitude: walkData.last_lat,
-            longitude: walkData.last_lng,
-            timestamp: Date.now(),
-          });
-        }
-      } catch (err: any) {
-        setError(err.message);
+        if (stopped) return;
+        setWalk(data);
+        setWatchers(members);
+        setAlerts(events);
+        setLiveLocation(
+          data.last_lat != null && data.last_lng != null
+            ? {
+                latitude: data.last_lat,
+                longitude: data.last_lng,
+                timestamp: data.last_location_update ? Date.parse(data.last_location_update) : 0,
+              }
+            : null,
+        );
+        setError(null);
+      } catch {
+        if (!stopped) setError("Unable to load walk. Check access and connection.");
       } finally {
-        setLoading(false);
+        if (!stopped) {
+          setLoading(false);
+          timer = setTimeout(refresh, WALK_CONFIG.LOCATION_UPDATE_INTERVAL);
+        }
       }
     };
-
-    loadWalkData();
-
-    // Subscribe to live location updates (Zomato style streaming)
-    const unsubscribe = walkService.subscribeToLocation(walkId, (location) => {
-      setLiveLocation(location);
-    });
-
+    void refresh();
     return () => {
-      unsubscribe();
+      stopped = true;
+      clearTimeout(timer);
     };
   }, [walkId]);
-
-  return {
-    walk,
-    liveLocation,
-    watchers,
-    alerts,
-    loading,
-    error,
-  };
+  return { walk, liveLocation, watchers, alerts, loading, error };
 };

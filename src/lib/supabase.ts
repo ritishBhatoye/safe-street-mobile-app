@@ -1,28 +1,36 @@
-import 'react-native-url-polyfill/auto';
-import { createClient } from '@supabase/supabase-js';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import "react-native-url-polyfill/auto";
+import { createClient } from "@supabase/supabase-js";
+import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+const configuredUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() || "";
+const supabaseUrl = /^https?:\/\//.test(configuredUrl) ? configuredUrl : "";
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "";
 
 // Check if Supabase is configured
-if (!supabaseUrl || !supabaseAnonKey) {
+export const isSupabaseConfigured = !!(
+  supabaseUrl &&
+  supabaseAnonKey &&
+  supabaseAnonKey !== "your-anon-key-here"
+);
+if (!isSupabaseConfigured) {
   console.warn(
-    '⚠️  Supabase not configured!\n' +
-      'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file.\n' +
-      'See SUPABASE_SETUP.txt for instructions.'
+    "⚠️  Supabase not configured!\n" +
+      "Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file.\n" +
+      "See SUPABASE_SETUP.txt for instructions.",
   );
 }
 
 export const supabase = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-key',
+  supabaseUrl || "https://placeholder.supabase.co",
+  supabaseAnonKey || "placeholder-key",
   {
     auth: {
       storage: AsyncStorage,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: false,
+      detectSessionInUrl: Platform.OS === "web",
+      flowType: "pkce",
     },
-  }
+  },
 );

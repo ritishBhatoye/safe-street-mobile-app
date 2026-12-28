@@ -47,7 +47,7 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
   };
 
   const getBadgeLabel = () => {
-    if (safetyScore.score >= 7) return "Safe";
+    if (safetyScore.score >= 7) return "Fewer reported incidents";
     if (safetyScore.score >= 4) return "Moderate";
     return "Caution";
   };
@@ -78,7 +78,7 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
               {safetyScore.score}
             </Text>
             <Text className="text-sm font-dm-sans-medium text-gray-600 dark:text-gray-400">
-              Safety Score
+              Report-based score
             </Text>
           </View>
 
@@ -87,7 +87,6 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
             <Badge label={getBadgeLabel()} variant={getBadgeVariant()} size="large" />
           </View>
 
-
           <View className="flex-row items-center gap-1 mb-2">
             <Ionicons name="location" size={16} color="#6B7280" />
             <Text className="text-base font-dm-sans-medium text-gray-700 dark:text-gray-300">
@@ -95,6 +94,9 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
             </Text>
           </View>
 
+          <Text className="text-center text-xs text-gray-500 mb-2">
+            Based on recent community reports, not a guarantee of safety.
+          </Text>
           {/* Trend */}
           <View className="flex-row items-center gap-1">
             <Ionicons name={getTrendIcon()} size={16} color={getScoreColor()} />
@@ -103,7 +105,7 @@ export const HeroSafetySnapshot: React.FC<HeroSafetySnapshotProps> = ({ safetySc
                 ? "Improving"
                 : safetyScore.trend === "down"
                   ? "Declining"
-                  : "Stable"}
+                  : "Trend unavailable"}
             </Text>
           </View>
         </View>

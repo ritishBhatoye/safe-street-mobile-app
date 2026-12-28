@@ -6,10 +6,11 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
+  ActivityIndicator,
   useColorScheme,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -24,11 +25,26 @@ export default function StartWalkScreen() {
   const colorScheme = useColorScheme();
   const watcherSheetRef = useRef<SelectWatchersSheetRef>(null);
   const formikRef = useRef<any>(null);
-  const { createWalk, startWalk } = useWalk();
+  const {
+    activeWalk,
+    loading: checkingWalk,
+    error: walkError,
+    refresh,
+    createWalk,
+    startWalk,
+    cancelWalk,
+  } = useWalk();
 
   const [loading, setLoading] = useState(false);
 
-  // If there's already an active walk, go to it
+  if (checkingWalk) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
+  if (walkError && !loading)
+    return (
+      <TouchableOpacity onPress={refresh} className="flex-1 justify-center items-center">
+        <Text>Unable to check active walk. Tap to retry.</Text>
+      </TouchableOpacity>
+    );
+  if (activeWalk && !loading) return <Redirect href="/(tabs)/home/walk-with-me/active" />;
 
   const handleAddWatcher = () => {
     watcherSheetRef.current?.show();
@@ -45,7 +61,14 @@ export default function StartWalkScreen() {
       Alert.alert("Already Added", "This person is already in your watchers list");
       return;
     }
-    setFieldValue("watchers", [...watchers, watcher]);
+    const phone = watcher.phone.includes("@")
+      ? watcher.phone.trim().toLowerCase()
+      : watcher.phone.replace(/[\s()-]/g, "");
+    if (!/^(?:\+[1-9]\d{7,14}|[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(phone)) {
+      Alert.alert("Invalid contact", "Use a verified email or international phone number.");
+      return;
+    }
+    setFieldValue("watchers", [...watchers, { ...watcher, phone }]);
   };
 
   const handleRemoveWatcher = (
@@ -60,6 +83,7 @@ export default function StartWalkScreen() {
   };
 
   const handleStartWalk = async (values: WalkFormValues) => {
+    let createdWalkId: string | undefined;
     try {
       setLoading(true);
 
@@ -76,10 +100,15 @@ export default function StartWalkScreen() {
         longitude: location.coords.longitude,
       });
 
-      // For demo, use current location + offset as destination
-      // In production, you'd use a proper geocoding service
-      const destLat = location.coords.latitude + 0.01;
-      const destLng = location.coords.longitude + 0.01;
+      const destinations = await Location.geocodeAsync(values.destination.trim());
+      if (destinations.length !== 1) {
+        Alert.alert(
+          "Destination not resolved",
+          "Enter a complete street address with city and postcode.",
+        );
+        return;
+      }
+      const { latitude: destLat, longitude: destLng } = destinations[0];
 
       // Create walk
       const walk = await createWalk({
@@ -93,6 +122,7 @@ export default function StartWalkScreen() {
         })),
       });
 
+      createdWalkId = walk.id;
       // Start walk with current location
       await startWalk({
         walk_id: walk.id,
@@ -103,7 +133,8 @@ export default function StartWalkScreen() {
 
       router.replace("/(tabs)/home/walk-with-me/active");
     } catch (error: any) {
-      Alert.alert("Error", error.message);
+      if (createdWalkId) await cancelWalk(createdWalkId).catch(() => {});
+      Alert.alert("Error", error.message || "Unable to start walk");
     } finally {
       setLoading(false);
     }
@@ -131,7 +162,7 @@ export default function StartWalkScreen() {
               Walk with Me
             </Text>
             <Text className="text-gray-600 dark:text-gray-400 font-dm-sans text-sm mt-1">
-              Let trusted contacts watch your journey
+              Share with registered contacts with verified email or phone
             </Text>
           </View>
           <TouchableOpacity
@@ -235,7 +266,8 @@ export default function StartWalkScreen() {
                             No watchers yet
                           </Text>
                           <Text className="text-blue-600 dark:text-blue-300 font-dm-sans text-center text-sm">
-                            Add people who can watch your journey
+                            Add registered contacts using verified emails or international phone
+                            numbers
                           </Text>
                         </View>
                       </View>
@@ -299,8 +331,14 @@ export default function StartWalkScreen() {
                       </View>
                       {[
                         { icon: "radio-button-on", text: "Live location sharing" },
-                        { icon: "notifications", text: "Auto-alerts if you stop" },
-                        { icon: "navigate", text: "Route deviation detection" },
+                        {
+                          icon: "notifications",
+                          text: "Watcher updates when the app is connected",
+                        },
+                        {
+                          icon: "navigate",
+                          text: "Keep the active walk screen open for location sharing",
+                        },
                         { icon: "warning", text: "One-tap SOS button" },
                       ].map((feature, index) => (
                         <View key={index} className="flex-row items-center py-1.5">

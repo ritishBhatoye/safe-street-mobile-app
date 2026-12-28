@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { walkService } from '@/services/walk.service';
+import { useState, useEffect, useCallback } from "react";
+import { walkService } from "@/services/walk.service";
 
 export const useWalk = () => {
   const [activeWalk, setActiveWalk] = useState<Walk | null>(null);
@@ -9,6 +9,7 @@ export const useWalk = () => {
   const loadActiveWalk = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const walk = await walkService.getActiveWalk();
       setActiveWalk(walk);
     } catch (err: any) {
