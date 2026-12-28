@@ -20,6 +20,7 @@ import { BlurView } from "expo-blur";
 import { Incident } from "@/types/incidents";
 import { supabase } from "@/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useConfirmIncidentMutation } from "@/store/api/incidentsApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { ActionSheet } from "@/components/elements/ActionSheet";
 import { ActionSheetRef } from "react-native-actions-sheet";
@@ -36,6 +37,7 @@ export default function ReportDetailScreen() {
   const colorScheme = useColorScheme();
 
   const { user } = useAuth();
+  const [confirmIncident, { isLoading: confirming }] = useConfirmIncidentMutation();
   let reports: Incident[] = [];
   try {
     const parsed = typeof params.reports === "string" ? JSON.parse(params.reports) : [];
@@ -419,6 +421,30 @@ export default function ReportDetailScreen() {
             </View>
           </TouchableOpacity>
 
+          <TouchableOpacity
+            disabled={confirming || !reportId}
+            onPress={async () => {
+              if (!reportId || confirming) return;
+              try {
+                const incident = await confirmIncident(reportId).unwrap();
+                menuSheetRef.current?.hide();
+                Alert.alert(
+                  "Confirmation recorded",
+                  `Total confirmations: ${incident.confirmed_count}. Each account counts once.`,
+                );
+              } catch {
+                Alert.alert("Unable to confirm", "Check your connection and try again.");
+              }
+            }}
+            className="flex-row items-center p-4 rounded-2xl bg-gray-50 dark:bg-gray-800"
+          >
+            <View className="w-10 h-10 rounded-full bg-green-100 items-center justify-center mr-3">
+              <Ionicons name="checkmark-circle-outline" size={22} color="#15803D" />
+            </View>
+            <Text className="text-black dark:text-white font-dm-sans-medium text-base">
+              {confirming ? "Confirming…" : "I witnessed this incident"}
+            </Text>
+          </TouchableOpacity>
           {/* Report Issue */}
           <TouchableOpacity
             onPress={handleReportIssue}

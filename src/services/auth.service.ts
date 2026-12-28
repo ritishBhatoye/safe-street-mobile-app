@@ -42,11 +42,6 @@ class AuthService {
         return { user: null, error };
       }
 
-      // Create user profile
-      if (data.user && data.session) {
-        await this.createUserProfile(data.user.id, email, name);
-      }
-
       return { user: data.user, error: null };
     } catch (error) {
       return {
@@ -191,27 +186,6 @@ class AuthService {
       return session;
     } catch (error) {
       return null;
-    }
-  }
-
-  /**
-   * Create user profile in database
-   */
-  private async createUserProfile(userId: string, email: string, name: string) {
-    try {
-      const result = await supabase.from("profiles").insert({
-        id: userId,
-        email,
-        name,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-
-      if (result.error) {
-        console.error("Error creating user profile:", result.error);
-      }
-    } catch (error) {
-      console.error("Error creating user profile:", error);
     }
   }
 

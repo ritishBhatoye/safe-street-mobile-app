@@ -7,7 +7,7 @@ Community incident reporting and foreground walk sharing for Android and iOS. Bu
 Prerequisites: Node.js 22 (20.19+ for Expo; Node 22+ for the test runner), npm, and a Supabase project. For native builds, install Android Studio or Xcode on macOS.
 
 ```bash
-git clone https://github.com/ritishBhatoye/safe-street-mobile-app.git
+git clone --branch fix/complete-safe-street https://github.com/ritishBhatoye/safe-street-mobile-app.git
 cd safe-street-mobile-app
 npm ci
 cp .env.example .env
@@ -15,11 +15,11 @@ cp .env.example .env
 
 Set the Supabase HTTPS URL and public anon/publishable key in `.env`. Never put a service-role key in the mobile app.
 
-1. For a new Supabase project, apply `202612280001_safe_street.sql (provided separately in the private SafeStreet-Fixes patch)` using the SQL Editor or Supabase CLI.
-2. **Existing databases:** back up first. Compare current schemas and policies to the migration on a separate staging project. It replaces legacy RLS policies on the listed app tables; it has not been run against your production database.
+1. The existing Safe Street project already has the secure walk and incident migration. Do not apply the old setup SQL or patch to it.
+2. For another project, obtain the private schema and migration history from the maintainer. Test on staging before connecting the app.
 3. Configure the **Reset Password** email template using `email-templates/password-reset.html` (six-digit token), email confirmation, and allowed OAuth callback URLs. Enable Google/Apple providers only after configuring their credentials and redirect URLs.
 4. Watchers can be invited using their verified account email or international verified phone number. A profile’s unverified phone alone is insufficient. Phone verification enrollment is not implemented in the mobile UI; confirmed email accounts work without it.
-5. Deploy the push Edge Function using `supabase functions deploy walk-notifications` with the linked project; it authenticates the request server-side and reads tokens only under service-role access. Configure Expo EAS/APNs/FCM and test on actual phones. Push delivery is best effort, not guaranteed.
+5. The existing project has the authenticated function deployed. For a separate project deploy the push Edge Function using `supabase functions deploy walk-notifications` with the linked project; it authenticates the request server-side and reads tokens only under service-role access. Configure Expo EAS/APNs/FCM and test on actual phones. Push delivery is best effort, not guaranteed.
 6. Set an optional regional emergency number in `.env` only for the intended country. Otherwise the app provides contact management and a user-controlled location share sheet.
 
 ```bash
@@ -42,7 +42,7 @@ npx expo export --platform android --platform ios
 ## Features
 
 - Email sign-in, registration and password recovery; Google/Apple OAuth browser session flow.
-- Community reports, nearby map, paginated report feed, detail sharing, device-local bookmarks and issue flagging.
+- Community reports, nearby map, paginated report feed, detail sharing, device-local bookmarks incident confirmation and issue flagging.
 - Profile avatar storage, personal emergency contacts and user-controlled sharing.
 - Walk destination geocoding, foreground location sharing, watched walks, completion/cancellation and manual SOS alerts with authenticated access.
 - Report-based dashboard indicators (not a guarantee of safety).
@@ -59,4 +59,4 @@ Before release, test with two separate accounts on physical iOS and Android devi
 - Denied permissions, poor network, app closure, navigation, and account switching.
 - Review public reporting/storage privacy, data retention, launch-region emergency contacts, legal terms and app-store policy readiness.
 
-See `202612280001_safe_street.sql (provided separately in the private SafeStreet-Fixes patch)` for the canonical database schema. The older `SUPABASE_SETUP.txt` now points to this setup.
+See `supabase/migrations/202612280001_safe_street.sql` for the canonical database schema. The older `SUPABASE_SETUP.txt` now points to this setup.

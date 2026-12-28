@@ -74,10 +74,19 @@ export default function ActiveWalkScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              await createAlert(activeWalk.id, "sos", "Emergency SOS triggered by user");
+              const { queued } = await createAlert(
+                activeWalk.id,
+                "sos",
+                "Emergency SOS triggered by user",
+              );
               Alert.alert(
                 "SOS recorded",
-                "Watchers can see the alert. Push delivery is not guaranteed. Contact emergency services directly if needed.",
+                (queued === null
+                  ? "Push status unknown."
+                  : queued === 0
+                    ? "No push notifications were queued."
+                    : `${queued} push notification(s) queued. Delivery is unconfirmed.`) +
+                  " This does not contact emergency services.",
               );
             } catch {
               Alert.alert(

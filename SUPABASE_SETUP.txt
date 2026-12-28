@@ -1,11 +1,11 @@
 Safe Street Supabase setup
 
-The previous SQL setup was incomplete and used a different table structure from
-the mobile app. Follow the current README.md and review the migration at:
+The existing project has the secure_safe_street_walks_and_incident_actions
+migration and the authenticated walk-notifications function deployed.
+Do not run an older setup script or patch over the live database.
+Existing walks were preserved. If an account has multiple open walks,
+complete or cancel each one before starting another.
 
-  202612280001_safe_street.sql (provided separately in the private SafeStreet-Fixes patch)
-
-For an existing project, back up and test on staging before applying changes.
-Configure Auth email templates, OAuth providers, verified watcher accounts,
-avatar storage, and deploy the authenticated walk-notifications Edge Function.
-Never expose the Supabase service role key in .env or the mobile bundle.
+For a separate environment, obtain the private schema and migration history
+from the maintainer. Follow README.md for Auth, push and device testing.
+Keep the service role key out of the mobile app and version control.

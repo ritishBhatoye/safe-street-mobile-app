@@ -1,4 +1,5 @@
 import * as Notifications from "expo-notifications";
+import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
@@ -48,7 +49,10 @@ export const notificationService = {
       const hasPermission = await this.requestPermissions();
       if (!hasPermission) return null;
 
-      const token = (await Notifications.getExpoPushTokenAsync()).data;
+      const projectId =
+        Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+      if (!projectId) return null;
+      const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 
       // Save token to user profile
       await this.savePushToken(token);
@@ -68,16 +72,18 @@ export const notificationService = {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) throw new Error("Sign in before saving a push token");
 
       const { error } = await supabase
         .from("profiles")
         .update({ push_token: token })
-        .eq("id", user.id);
+        .eq("id", user.id)
+        .select("id")
+        .single();
 
       if (error) throw error;
     } catch (error) {
-      console.error("Error saving push token:", error);
+      throw error;
     }
   },
 

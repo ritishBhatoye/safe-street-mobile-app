@@ -148,7 +148,11 @@ export const walkService = {
   },
 
   // Create alert
-  async createAlert(walkId: string, alertType: AlertType, message: string): Promise<WalkAlert> {
+  async createAlert(
+    walkId: string,
+    alertType: AlertType,
+    message: string,
+  ): Promise<WalkAlert & { queued: number | null }> {
     const { data, error } = await supabase
       .rpc("create_walk_alert", {
         target_walk_id: walkId,
@@ -157,8 +161,8 @@ export const walkService = {
       })
       .single();
     if (error) throw error;
-    await this.notifyWatchersAlert(walkId, alertType, message);
-    return data as WalkAlert;
+    const queued = await this.notify(walkId, "walk_alert");
+    return { ...(data as WalkAlert), queued };
   },
 
   // Get alerts for a walk
@@ -199,24 +203,17 @@ export const walkService = {
   async notifyWatchersWalkStarted(walkId: string, _walk: Walk): Promise<void> {
     await this.notify(walkId, "walk_started");
   },
-  async notifyWatchersAlert(
-    walkId: string,
-    _alertType: AlertType,
-    _message: string,
-  ): Promise<void> {
-    await this.notify(walkId, "walk_alert");
-  },
   async notifyWatchersCompleted(walkId: string): Promise<void> {
     await this.notify(walkId, "walk_completed");
   },
-  async notify(walkId: string, event: string): Promise<void> {
+  async notify(walkId: string, event: string): Promise<number | null> {
     try {
-      const { error } = await supabase.functions.invoke("walk-notifications", {
+      const { data, error } = await supabase.functions.invoke("walk-notifications", {
         body: { walkId, event },
       });
-      if (error) console.warn("Push delivery not confirmed:", error.message);
+      return !error && typeof data?.queued === "number" ? data.queued : null;
     } catch {
-      console.warn("Push delivery not confirmed");
+      return null;
     }
   },
 };
