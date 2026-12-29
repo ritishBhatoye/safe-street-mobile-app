@@ -14,7 +14,7 @@ export const AuthActionButtons = () => {
 
   const handleGetStarted = async () => {
     await markOnboardingComplete();
-    router.push("./permissions");
+    router.push("/(onboarding)/permissions");
   };
 
   const handleLogin = async () => {

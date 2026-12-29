@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { View, Text, Dimensions } from 'react-native';
+import React, { useEffect } from "react";
+import { View, Text, useWindowDimensions } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -10,11 +10,9 @@ import Animated, {
   interpolate,
   FadeIn,
   FadeOut,
-} from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+} from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
+import { BlurView } from "expo-blur";
 
 interface LoadingOverlayProps {
   visible: boolean;
@@ -23,8 +21,9 @@ interface LoadingOverlayProps {
 
 export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
   visible,
-  message = 'Submitting your report...',
+  message = "Submitting your report...",
 }) => {
+  const { width: SCREEN_WIDTH } = useWindowDimensions();
   const rotation = useSharedValue(0);
   const scale = useSharedValue(1);
   const progress = useSharedValue(0);
@@ -35,17 +34,17 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
       rotation.value = withRepeat(
         withTiming(360, { duration: 2000, easing: Easing.linear }),
         -1,
-        false
+        false,
       );
 
       // Scale pulse animation
       scale.value = withRepeat(
         withSequence(
           withTiming(1.1, { duration: 1000, easing: Easing.inOut(Easing.sin) }),
-          withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.sin) })
+          withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.sin) }),
         ),
         -1,
-        false
+        false,
       );
 
       // Progress simulation
@@ -59,10 +58,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
 
   const spinnerStyle = useAnimatedStyle(() => {
     return {
-      transform: [
-        { rotate: `${rotation.value}deg` },
-        { scale: scale.value },
-      ],
+      transform: [{ rotate: `${rotation.value}deg` }, { scale: scale.value }],
     };
   });
 
@@ -82,14 +78,12 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
       {/* Backdrop */}
       <BlurView intensity={20} tint="dark" className="flex-1">
         <View className="flex-1 bg-black/30 items-center justify-center">
-          
           {/* Loading Card */}
           <View className="bg-white dark:bg-gray-800 rounded-3xl p-8 mx-8 items-center shadow-2xl">
-            
             {/* Animated Spinner */}
             <Animated.View style={spinnerStyle} className="mb-6">
               <LinearGradient
-                colors={['#3B82F6', '#1D4ED8', '#1E40AF']}
+                colors={["#3B82F6", "#1D4ED8", "#1E40AF"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 className="w-16 h-16 rounded-full items-center justify-center"
@@ -113,14 +107,14 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
               <View className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                 <Animated.View style={progressStyle}>
                   <LinearGradient
-                    colors={['#3B82F6', '#1D4ED8']}
+                    colors={["#3B82F6", "#1D4ED8"]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     className="h-full"
                   />
                 </Animated.View>
               </View>
-              
+
               {/* Progress Text */}
               <View className="flex-row justify-between mt-2">
                 <Text className="text-gray-500 dark:text-gray-400 font-dm-sans text-xs">

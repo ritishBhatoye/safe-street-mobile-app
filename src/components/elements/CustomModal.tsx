@@ -1,6 +1,6 @@
-import { BlurView } from 'expo-blur';
-import React from 'react';
-import { Dimensions, Modal, Text, TouchableOpacity, View } from 'react-native';
+import { BlurView } from "expo-blur";
+import React from "react";
+import { useWindowDimensions, ScrollView, Modal, Text, TouchableOpacity, View } from "react-native";
 
 interface CustomModalProps {
   visible: boolean;
@@ -15,17 +15,15 @@ interface CustomModalProps {
 
 const CustomModal: React.FC<CustomModalProps> = ({
   visible,
-  title = '',
-  message = '',
+  title = "",
+  message = "",
   onClose,
-  confirmText = 'OK',
+  confirmText = "OK",
   onConfirm,
   width = 270,
   height,
 }) => {
-  // If height is number, use it; otherwise default
-  const screenHeight = Dimensions.get('window').height;
-  const modalHeight = height ?? screenHeight * 0.22; // default 40% of screen
+  const screen = useWindowDimensions();
 
   return (
     <Modal
@@ -38,32 +36,35 @@ const CustomModal: React.FC<CustomModalProps> = ({
         <View
           className={`rounded-xl bg-white p-5  shadow-lg`}
           style={{
-            width,
-            height: modalHeight,
+            width: Math.min(width, screen.width - 32),
+            minHeight: Math.min(height ?? 0, screen.height * 0.85),
+            maxHeight: screen.height * 0.85,
           }}
         >
-          {title ? (
-            <Text className="mb-3 text-center text-xl font-bold">{title}</Text>
-          ) : null}
-          <Text className="mb-5 text-center text-base">{message}</Text>
+          <ScrollView>
+            {title ? <Text className="mb-3 text-center text-xl font-bold">{title}</Text> : null}
+            <Text className="mb-5 text-center text-base">{message}</Text>
 
-          <View className="flex-row justify-end gap-3">
-            <TouchableOpacity
-              className="rounded-lg bg-gray-300 px-4 py-2"
-              onPress={onClose}
-            >
-              <Text className="text-base text-black">Cancel</Text>
-            </TouchableOpacity>
-
-            {onConfirm && (
+            <View className="flex-row flex-wrap justify-end gap-3">
               <TouchableOpacity
-                className="rounded-lg bg-green-500 px-4 py-2"
-                onPress={onConfirm}
+                accessibilityRole="button"
+                className="rounded-lg bg-gray-300 px-4 py-2"
+                onPress={onClose}
               >
-                <Text className="text-base text-white">{confirmText}</Text>
+                <Text className="text-base text-black">Cancel</Text>
               </TouchableOpacity>
-            )}
-          </View>
+
+              {onConfirm && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  className="rounded-lg bg-green-500 px-4 py-2"
+                  onPress={onConfirm}
+                >
+                  <Text className="text-base text-white">{confirmText}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </ScrollView>
         </View>
       </BlurView>
     </Modal>

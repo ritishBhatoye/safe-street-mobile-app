@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { View, Animated, type Animated as AnimatedType } from "react-native";
-import { Text } from "react-native";
+import { Text, ScrollView, useWindowDimensions } from "react-native";
 import type { OnBoardingType } from "@/data/onboardingData";
 
 interface OnboardingItemProps {
@@ -12,6 +12,7 @@ interface OnboardingItemProps {
 }
 
 export const OnboardingItem = ({ item, width, scrollX, index }: OnboardingItemProps) => {
+  const { height, fontScale } = useWindowDimensions();
   const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
   const floatAnim1 = useRef(new Animated.Value(0)).current;
   const floatAnim2 = useRef(new Animated.Value(0)).current;
@@ -87,151 +88,171 @@ export const OnboardingItem = ({ item, width, scrollX, index }: OnboardingItemPr
   });
 
   return (
-    <View style={{ width }} className="flex-1 items-center justify-center px-8 gap-6">
-      {/* Icon Container with decorative circles */}
-      <Animated.View
-        style={{
-          transform: [{ scale: iconScale }],
-          opacity,
-        }}
-        className="mb-12 items-center justify-center"
-      >
-        {/* Floating decorative background circles */}
+    <ScrollView
+      style={{ width }}
+      contentContainerStyle={{
+        flexGrow: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 32,
+        paddingVertical: 28,
+      }}
+    >
+      {height > 620 && fontScale < 1.4 && (
         <Animated.View
           style={{
-            transform: [{ translateY: floatAnim1 }],
+            transform: [{ scale: iconScale }],
+            opacity,
           }}
-          className="absolute h-64 w-64 rounded-full bg-white/10"
-        />
-        <Animated.View
-          style={{
-            transform: [{ translateY: floatAnim2 }],
-          }}
-          className="absolute h-48 w-48 rounded-full bg-white/20"
-        />
-        <Animated.View
-          style={{
-            transform: [{ translateY: floatAnim3 }],
-          }}
-          className="absolute h-32 w-32 rounded-full bg-white/30"
-        />
+          className="mb-12 items-center justify-center"
+        >
+          {/* Floating decorative background circles */}
+          <Animated.View
+            style={{
+              transform: [{ translateY: floatAnim1 }],
+            }}
+            className="absolute h-64 w-64 rounded-full bg-white/10"
+          />
+          <Animated.View
+            style={{
+              transform: [{ translateY: floatAnim2 }],
+            }}
+            className="absolute h-48 w-48 rounded-full bg-white/20"
+          />
+          <Animated.View
+            style={{
+              transform: [{ translateY: floatAnim3 }],
+            }}
+            className="absolute h-32 w-32 rounded-full bg-white/30"
+          />
 
-        {/* Icon */}
-        <Text style={{ fontSize: 100 }}>{item.icon}</Text>
+          {/* Icon */}
+          <Text style={{ fontSize: 100 }}>{item.icon}</Text>
 
-        {/* Floating Action Labels and Avatars - Alternating positions */}
-        {index % 2 === 0 ? (
-          <>
-            {/* Left-Top Label */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim2 }],
-              }}
-              className="absolute -left-24 -top-16"
-            >
-              <View className="rounded-full bg-white px-4 py-2 shadow-lg">
-                <Text style={{ color: item.accentColor }} className="font-dm-sans-semibold text-sm">
-                  {item.actionLabels[0]}
-                </Text>
-              </View>
-            </Animated.View>
+          {/* Floating Action Labels and Avatars - Alternating positions */}
+          {index % 2 === 0 ? (
+            <>
+              {/* Left-Top Label */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim2 }],
+                }}
+                className="absolute -left-24 -top-16"
+              >
+                <View className="rounded-full bg-white px-4 py-2 shadow-lg">
+                  <Text
+                    style={{ color: item.accentColor }}
+                    className="font-dm-sans-semibold text-sm"
+                  >
+                    {item.actionLabels[0]}
+                  </Text>
+                </View>
+              </Animated.View>
 
-            {/* Left Avatar */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim1 }],
-              }}
-              className="absolute -left-32 top-8"
-            >
-              <View className="h-12 w-12 items-center justify-center rounded-full bg-purple-400 shadow-md">
-                <Text className="text-2xl">👤</Text>
-              </View>
-            </Animated.View>
+              {/* Left Avatar */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim1 }],
+                }}
+                className="absolute -left-32 top-8"
+              >
+                <View className="h-12 w-12 items-center justify-center rounded-full bg-purple-400 shadow-md">
+                  <Text className="text-2xl">👤</Text>
+                </View>
+              </Animated.View>
 
-            {/* Right-Bottom Label */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim3 }],
-              }}
-              className="absolute -bottom-16 -right-20"
-            >
-              <View className="rounded-full bg-white px-4 py-2 shadow-lg">
-                <Text style={{ color: item.accentColor }} className="font-dm-sans-semibold text-sm">
-                  {item.actionLabels[1]}
-                </Text>
-              </View>
-            </Animated.View>
+              {/* Right-Bottom Label */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim3 }],
+                }}
+                className="absolute -bottom-16 -right-20"
+              >
+                <View className="rounded-full bg-white px-4 py-2 shadow-lg">
+                  <Text
+                    style={{ color: item.accentColor }}
+                    className="font-dm-sans-semibold text-sm"
+                  >
+                    {item.actionLabels[1]}
+                  </Text>
+                </View>
+              </Animated.View>
 
-            {/* Right Avatar */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim2 }],
-              }}
-              className="absolute -right-28 bottom-4"
-            >
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-cyan-400 shadow-md">
-                <Text className="text-xl">✨</Text>
-              </View>
-            </Animated.View>
-          </>
-        ) : (
-          <>
-            {/* Top-Right Label */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim2 }],
-              }}
-              className="absolute -right-24 -top-16"
-            >
-              <View className="rounded-full bg-white px-4 py-2 shadow-lg">
-                <Text style={{ color: item.accentColor }} className="font-dm-sans-semibold text-sm">
-                  {item.actionLabels[0]}
-                </Text>
-              </View>
-            </Animated.View>
+              {/* Right Avatar */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim2 }],
+                }}
+                className="absolute -right-28 bottom-4"
+              >
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-cyan-400 shadow-md">
+                  <Text className="text-xl">✨</Text>
+                </View>
+              </Animated.View>
+            </>
+          ) : (
+            <>
+              {/* Top-Right Label */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim2 }],
+                }}
+                className="absolute -right-24 -top-16"
+              >
+                <View className="rounded-full bg-white px-4 py-2 shadow-lg">
+                  <Text
+                    style={{ color: item.accentColor }}
+                    className="font-dm-sans-semibold text-sm"
+                  >
+                    {item.actionLabels[0]}
+                  </Text>
+                </View>
+              </Animated.View>
 
-            {/* Right Avatar */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim1 }],
-              }}
-              className="absolute -right-32 top-8"
-            >
-              <View className="h-12 w-12 items-center justify-center rounded-full bg-orange-400 shadow-md">
-                <Text className="text-2xl">🎯</Text>
-              </View>
-            </Animated.View>
+              {/* Right Avatar */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim1 }],
+                }}
+                className="absolute -right-32 top-8"
+              >
+                <View className="h-12 w-12 items-center justify-center rounded-full bg-orange-400 shadow-md">
+                  <Text className="text-2xl">🎯</Text>
+                </View>
+              </Animated.View>
 
-            {/* Bottom-Left Label */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim3 }],
-              }}
-              className="absolute -bottom-16 -left-20"
-            >
-              <View className="rounded-full bg-white px-4 py-2 shadow-lg">
-                <Text style={{ color: item.accentColor }} className="font-dm-sans-semibold text-sm">
-                  {item.actionLabels[1]}
-                </Text>
-              </View>
-            </Animated.View>
+              {/* Bottom-Left Label */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim3 }],
+                }}
+                className="absolute -bottom-16 -left-20"
+              >
+                <View className="rounded-full bg-white px-4 py-2 shadow-lg">
+                  <Text
+                    style={{ color: item.accentColor }}
+                    className="font-dm-sans-semibold text-sm"
+                  >
+                    {item.actionLabels[1]}
+                  </Text>
+                </View>
+              </Animated.View>
 
-            {/* Left Avatar */}
-            <Animated.View
-              style={{
-                transform: [{ translateY: floatAnim2 }],
-              }}
-              className="absolute -left-28 bottom-4"
-            >
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-teal-400 shadow-md">
-                <Text className="text-xl">💡</Text>
-              </View>
-            </Animated.View>
-          </>
-        )}
-      </Animated.View>
-
-      {/* Text Content with floating effect */}
+              {/* Left Avatar */}
+              <Animated.View
+                style={{
+                  transform: [{ translateY: floatAnim2 }],
+                }}
+                className="absolute -left-28 bottom-4"
+              >
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-teal-400 shadow-md">
+                  <Text className="text-xl">💡</Text>
+                </View>
+              </Animated.View>
+            </>
+          )}
+        </Animated.View>
+      )}
       <Animated.View
         style={{
           transform: [{ translateY }],
@@ -249,6 +270,6 @@ export const OnboardingItem = ({ item, width, scrollX, index }: OnboardingItemPr
           {item.subtitle}
         </Text>
       </Animated.View>
-    </View>
+    </ScrollView>
   );
 };

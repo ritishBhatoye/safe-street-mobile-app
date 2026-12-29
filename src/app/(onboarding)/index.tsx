@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
+  useWindowDimensions,
   FlatList,
   Pressable,
   StatusBar,
@@ -17,14 +17,16 @@ import { OnboardingItem } from "@/components/onboarding/OnboardingItem";
 import { Pagination } from "@/components/onboarding/Pagination";
 import { onboardingData } from "@/data/onboardingData";
 
-const { width: screenWidth } = Dimensions.get("window");
-
 const OnBoardingScreen = (): ReactElement => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const slidesRef = useRef<FlatList>(null);
   const floatAnim = useRef(new Animated.Value(0)).current;
-  const width = screenWidth;
+  const { width, height } = useWindowDimensions();
+  const compact = height < 550;
+  useEffect(() => {
+    scrollX.setValue(currentIndex * width);
+  }, [width, currentIndex, scrollX]);
 
   const viewConfig = useRef({ viewAreaCoveragePercentThreshold: 50 }).current;
 
@@ -80,7 +82,7 @@ const OnBoardingScreen = (): ReactElement => {
         style={{ flex: 1 }}
       >
         {/* Fixed Header - App Title */}
-        <View className="absolute left-0 right-0 top-0 z-10 items-center pt-16">
+        <View style={{ display: compact ? "none" : "flex" }} className="items-center pt-14">
           <Animated.View
             style={{
               transform: [{ translateY: floatAnim }],
@@ -92,8 +94,9 @@ const OnBoardingScreen = (): ReactElement => {
 
         {/* Skip Button - Bottom Right */}
         {currentIndex < onboardingData.length - 1 && (
-          <View className="absolute bottom-32 right-6 z-10">
+          <View className="absolute bottom-12 right-6 z-10">
             <Pressable
+              accessibilityRole="button"
               onPress={handleSkip}
               className="rounded-full border-2 border-white/50 bg-white/25 px-6 py-2.5 shadow-lg backdrop-blur-md active:bg-white/35"
             >
@@ -103,8 +106,11 @@ const OnBoardingScreen = (): ReactElement => {
         )}
 
         {/* Scrollable Content Area - Only this part transitions */}
-        <View className={`${currentIndex === 3 ? "pt-28" : ""} flex-1 justify-center`}>
+        <View className="flex-1 justify-center">
           <FlatList
+            key={width}
+            initialScrollIndex={currentIndex}
+            getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
             data={onboardingData}
             renderItem={({ item, index }) => (
               <OnboardingItem item={item} width={width} scrollX={scrollX} index={index} />
@@ -126,7 +132,7 @@ const OnBoardingScreen = (): ReactElement => {
         </View>
 
         {/* Fixed Footer - Pagination & Buttons */}
-        <View className="pb-8">
+        <View style={{ paddingBottom: compact ? 12 : 32 }}>
           <View className="mb-4 items-center">
             <Pagination data={onboardingData} scrollX={scrollX} width={width} />
           </View>

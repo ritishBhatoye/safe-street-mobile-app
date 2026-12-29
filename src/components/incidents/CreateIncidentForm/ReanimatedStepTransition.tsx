@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { View, Text, Dimensions } from "react-native";
+import { View, Text, useWindowDimensions } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -12,8 +12,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-
 interface ReanimatedStepTransitionProps {
   currentStep: number;
   totalSteps: number;
@@ -25,6 +23,7 @@ export const ReanimatedStepTransition: React.FC<ReanimatedStepTransitionProps> =
   totalSteps,
   stepTitles,
 }) => {
+  const { width: SCREEN_WIDTH } = useWindowDimensions();
   // Animated values
   const progress = useSharedValue(0);
   const ripple = useSharedValue(0);
