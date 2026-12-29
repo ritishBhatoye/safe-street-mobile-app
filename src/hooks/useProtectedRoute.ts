@@ -45,7 +45,7 @@ export function useProtectedRoute() {
       !user &&
       (group === "(tabs)" ||
         group === "(screens)" ||
-        (group === "(onboarding)" && hasSeenOnboarding))
+        (group === "(onboarding)" && segments[1] !== "permissions" && hasSeenOnboarding))
     ) {
       router.replace("/(auth)/sign-in");
     } else if (user && (group === "(auth)" || group === "(onboarding)")) {
