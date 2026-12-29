@@ -161,7 +161,7 @@ export default function MapScreen() {
             onCalloutPress={() =>
               router.push({
                 pathname: "/(tabs)/reports/detail",
-                params: { reports: JSON.stringify([incident]), initialIndex: "0" },
+                params: { ids: incident.id },
               })
             }
             title={incident.title}

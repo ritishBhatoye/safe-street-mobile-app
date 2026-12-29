@@ -90,7 +90,8 @@ export const homeService = {
       .select("id", { count: "exact", head: true })
       .gte("created_at", since);
     if (error) throw error;
-    return { new_reports_24h: count ?? 0, confirmations_24h: null };
+    const { data } = await supabase.rpc("daily_confirms");
+    return { new_reports_24h: count ?? 0, confirmations_24h: data ?? null };
   },
 
   async getSafetyScore(latitude: number, longitude: number): Promise<SafetyScoreType | null> {

@@ -1,4 +1,4 @@
- interface UserProfileType {
+interface UserProfileType {
   id: string;
   email: string;
   name: string;
@@ -8,7 +8,7 @@
   updated_at: string;
 }
 
- interface ProfileUpdateDataType {
+interface ProfileUpdateDataType {
   name?: string;
   phone?: string;
   avatar_url?: string;
@@ -16,5 +16,6 @@
 
 interface UserStatsType {
   incidentsReported: number;
+  completedWalks: number;
   memberSince: string;
 }

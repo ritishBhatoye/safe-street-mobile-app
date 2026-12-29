@@ -52,6 +52,9 @@ export const Button = ({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${
         isDisabled ? "opacity-50" : ""
       } ${className}`}

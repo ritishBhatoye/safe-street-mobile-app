@@ -13,13 +13,15 @@ const OAuthAction = ({ handlePress }: { handlePress: (social: SocialProviderType
         <Ionicons name="logo-google" size={20} color="#EA4335" />
         <Text className="font-dm-sans-semibold text-gray-700 dark:text-gray-300">Google</Text>
       </TouchableOpacity>
-      <TouchableOpacity
-        onPress={() => handlePress("apple")}
-        className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-white py-4 dark:border-gray-700 dark:bg-gray-800"
-      >
-        <Ionicons name="logo-apple" size={20} color="#000000" />
-        <Text className="font-dm-sans-semibold text-gray-700 dark:text-gray-300">Apple</Text>
-      </TouchableOpacity>
+      {process.env.EXPO_PUBLIC_APPLE_AUTH === "true" && (
+        <TouchableOpacity
+          onPress={() => handlePress("apple")}
+          className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-white py-4 dark:border-gray-700 dark:bg-gray-800"
+        >
+          <Ionicons name="logo-apple" size={20} color="#000000" />
+          <Text className="font-dm-sans-semibold text-gray-700 dark:text-gray-300">Apple</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };

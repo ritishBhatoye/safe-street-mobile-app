@@ -1,7 +1,12 @@
 import React, { useEffect } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withDelay } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withDelay,
+} from "react-native-reanimated";
 import { QuickActionButton } from "../atoms/QuickActionButton";
 
 export const QuickActions: React.FC = () => {
@@ -23,7 +28,7 @@ export const QuickActions: React.FC = () => {
     <Animated.View style={animatedStyle}>
       <View className="gap-3">
         {/* First Row */}
-        <View className="flex-row justify-between gap-3 px-1">
+        <View className="flex-row flex-wrap justify-between gap-2">
           <QuickActionButton
             icon="walk"
             label="Walk"
@@ -40,7 +45,7 @@ export const QuickActions: React.FC = () => {
             icon="alert-circle"
             label="Report"
             color="#EF4444"
-            onPress={() => router.push("/(tabs)/reports")}
+            onPress={() => router.push("/(tabs)/reports/create-report")}
           />
           <QuickActionButton
             icon="map"
@@ -49,6 +54,12 @@ export const QuickActions: React.FC = () => {
             onPress={() => router.push("/(tabs)/map")}
           />
         </View>
+        <QuickActionButton
+          icon="call"
+          label="Emergency"
+          color="#be123c"
+          onPress={() => router.push("/(screens)/emergency-contacts")}
+        />
       </View>
     </Animated.View>
   );

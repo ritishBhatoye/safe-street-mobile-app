@@ -1,9 +1,21 @@
-import React, { useState, useMemo, useRef } from "react";
-import { View, FlatList, RefreshControl, StatusBar, ActivityIndicator, Text } from "react-native";
+import React, { useState, useRef } from "react";
+import {
+  Alert,
+  Pressable,
+  View,
+  FlatList,
+  RefreshControl,
+  StatusBar,
+  ActivityIndicator,
+  Text,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { ActionSheetRef } from "react-native-actions-sheet";
-import { useRouter } from "expo-router";
+import { syncReports, discardPending } from "@/services/reportSync";
+import NetInfo from "@react-native-community/netinfo";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter, useFocusEffect } from "expo-router";
 import { useReports } from "@/hooks/useReports";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { ReportsHeader } from "@/components/reports/ReportsHeader";
@@ -34,52 +46,36 @@ export default function ReportsScreen() {
     error,
     onRefresh,
     loadMore,
-  } = useReports(ITEMS_PER_PAGE);
+  } = useReports(ITEMS_PER_PAGE, searchQuery, filters);
 
-  // Filter and sort reports
-  const filteredReports = useMemo(() => {
-    let filtered = [...reports];
-
-    // Apply search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (report) =>
-          report.title?.toLowerCase().includes(query) ||
-          report.description?.toLowerCase().includes(query) ||
-          report.type?.toLowerCase().includes(query) ||
-          report.address?.toLowerCase().includes(query) ||
-          report.city?.toLowerCase().includes(query) ||
-          report.status?.toLowerCase().includes(query) ||
-          report.severity?.toLowerCase().includes(query),
-      );
-    }
-
-    // Apply status filter
-    if (filters.status.length > 0) {
-      filtered = filtered.filter((report) => filters.status.includes(report.status));
-    }
-
-    // Apply severity filter
-    if (filters.severity.length > 0) {
-      filtered = filtered.filter((report) => filters.severity.includes(report.severity));
-    }
-
-    // Apply sorting
-    filtered.sort((a, b) => {
-      if (filters.sortBy === "newest") {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      } else if (filters.sortBy === "oldest") {
-        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      } else if (filters.sortBy === "severity") {
-        const severityOrder = { critical: 0, danger: 1, caution: 2, safe: 3 };
-        return severityOrder[a.severity] - severityOrder[b.severity];
-      }
-      return 0;
-    });
-
-    return filtered;
-  }, [reports, searchQuery, filters]);
+  const filteredReports = reports;
+  const { user } = useAuth();
+  const [pending, setPending] = useState(0);
+  useFocusEffect(
+    React.useCallback(() => {
+      if (!user) return;
+      let live = true;
+      const sync = () => {
+        void syncReports(user.id)
+          .then(({ sent, pending }) => {
+            if (!live) return;
+            setPending(pending);
+            if (sent) void onRefresh();
+          })
+          .catch(() => {
+            if (live) setPending(-1);
+          });
+      };
+      sync();
+      const listener = NetInfo.addEventListener((state) => {
+        if (state.isConnected && state.isInternetReachable) sync();
+      });
+      return () => {
+        live = false;
+        listener();
+      };
+    }, [user, onRefresh]),
+  );
 
   const handleFilterPress = () => {
     filterSheetRef.current?.show();
@@ -98,8 +94,11 @@ export default function ReportsScreen() {
     router.push({
       pathname: "/(tabs)/reports/detail",
       params: {
-        reports: JSON.stringify(filteredReports),
-        initialIndex: reportIndex.toString(),
+        ids: filteredReports
+          .slice(Math.max(reportIndex - 10, 0), reportIndex + 11)
+          .map((i) => i.id)
+          .join(","),
+        initialIndex: Math.min(reportIndex, 10).toString(),
       },
     });
   };
@@ -125,7 +124,14 @@ export default function ReportsScreen() {
     );
   };
 
-  if (loading && !refreshing && !reports.length) {
+  if (
+    loading &&
+    !refreshing &&
+    !reports.length &&
+    !searchQuery &&
+    !filters.status.length &&
+    !filters.severity.length
+  ) {
     return (
       <View className="flex-1">
         <LinearGradient
@@ -159,6 +165,35 @@ export default function ReportsScreen() {
             <Text accessibilityRole="button" onPress={onRefresh} className="p-3 text-red-800">
               Could not update reports. Showing saved results. Tap to retry.
             </Text>
+          )}
+          {pending !== 0 && user && (
+            <Pressable
+              accessibilityRole="button"
+              className="p-3 bg-orange-100"
+              onPress={() =>
+                Alert.alert(
+                  "Unpublished reports",
+                  "Retries stop after 24 hours. Discarding pending reports removes them from this phone.",
+                  [
+                    { text: "Keep" },
+                    {
+                      text: "Discard all",
+                      style: "destructive",
+                      onPress: () =>
+                        void discardPending(user.id)
+                          .then(() => setPending(0))
+                          .catch(() => setPending(-1)),
+                    },
+                  ],
+                )
+              }
+            >
+              <Text>
+                {pending < 0
+                  ? "Unable to read pending reports"
+                  : pending + " unpublished · tap to manage"}
+              </Text>
+            </Pressable>
           )}
           <FlatList
             data={filteredReports}

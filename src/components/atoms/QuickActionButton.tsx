@@ -34,15 +34,17 @@ export const QuickActionButton: React.FC<QuickActionButtonProps> = ({
 
   return (
     <AnimatedPressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={animatedStyle}
-      className="flex-1 min-w-[70px] max-w-[90px]"
+      className="flex-1 min-w-[58px] max-w-[90px]"
     >
       <View className="items-center">
         <View
-          className="w-16 h-16 rounded-2xl items-center justify-center mb-2"
+          className="w-14 h-14 rounded-2xl items-center justify-center mb-2"
           style={{ backgroundColor: `${color}15` }}
         >
           <Ionicons name={icon} size={28} color={color} />

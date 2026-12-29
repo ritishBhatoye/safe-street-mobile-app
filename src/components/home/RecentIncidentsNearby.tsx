@@ -7,6 +7,7 @@ import Animated, {
   withDelay,
 } from "react-native-reanimated";
 
+import { router } from "expo-router";
 import { NearbyIncidentCard } from "./NearbyIncidentCard";
 
 interface RecentIncidentsNearbyProps {
@@ -59,7 +60,13 @@ export const RecentIncidentsNearby: React.FC<RecentIncidentsNearbyProps> = ({ in
         contentContainerStyle={{ paddingRight: 16 }}
       >
         {incidents.map((incident) => (
-          <NearbyIncidentCard key={incident.id} incident={incident} />
+          <NearbyIncidentCard
+            key={incident.id}
+            incident={incident}
+            onPress={() =>
+              router.push({ pathname: "/(tabs)/reports/detail", params: { ids: incident.id } })
+            }
+          />
         ))}
       </ScrollView>
     </Animated.View>

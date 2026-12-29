@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { Card } from "../atoms/Card";
 import * as Location from "expo-location";
 
-export const EmergencyCard: React.FC = () => {
+export const EmergencyCard: React.FC<{ hideManage?: boolean }> = ({ hideManage }) => {
   const router = useRouter();
   const emergencyNumber = process.env.EXPO_PUBLIC_EMERGENCY_NUMBER;
   const shareLocation = async () => {
@@ -63,9 +63,11 @@ export const EmergencyCard: React.FC = () => {
       <Text className="text-xs text-gray-600 dark:text-gray-300 mt-2">
         Choose a trusted recipient in your device’s sharing menu. Nothing is sent automatically.
       </Text>
-      <Pressable onPress={() => router.push("/(screens)/emergency-contacts")} className="py-3">
-        <Text className="text-primary-600 font-dm-sans-semibold">Manage emergency contacts</Text>
-      </Pressable>
+      {!hideManage && (
+        <Pressable onPress={() => router.push("/(screens)/emergency-contacts")} className="py-3">
+          <Text className="text-primary-600 font-dm-sans-semibold">Manage emergency contacts</Text>
+        </Pressable>
+      )}
     </Card>
   );
 };

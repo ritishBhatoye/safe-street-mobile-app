@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Card } from "../atoms/Card";
 
+import MapView, { Marker } from "react-native-maps";
 import * as Location from "expo-location";
 
 interface MiniMapPreviewProps {
@@ -43,6 +44,23 @@ export const MiniMapPreview: React.FC<MiniMapPreviewProps> = ({
         accessibilityLabel="Open incident map"
       >
         <Card variant="elevated">
+          {userLocation && (
+            <MapView
+              pointerEvents="none"
+              style={{ height: 145, marginBottom: 12 }}
+              initialRegion={{
+                latitude: userLocation.coords.latitude,
+                longitude: userLocation.coords.longitude,
+                latitudeDelta: 0.08,
+                longitudeDelta: 0.08,
+              }}
+              showsUserLocation
+            >
+              {incidents.slice(0, 30).map((i) => (
+                <Marker key={i.id} coordinate={{ latitude: i.latitude, longitude: i.longitude }} />
+              ))}
+            </MapView>
+          )}
           <View className="flex-row items-center gap-4">
             <Ionicons name="map-outline" size={32} color="#3399FF" />
             <View className="flex-1">

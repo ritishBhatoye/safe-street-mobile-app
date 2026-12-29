@@ -32,13 +32,21 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
     latitude: number;
     longitude: number;
   } | null>(
-    initialLatitude && initialLongitude
+    initialLatitude != null && initialLongitude != null
       ? { latitude: initialLatitude, longitude: initialLongitude }
       : null,
   );
   const [loading, setLoading] = useState(false);
   const [gettingCurrentLocation, setGettingCurrentLocation] = useState(false);
 
+  React.useEffect(() => {
+    if (visible)
+      setSelectedLocation(
+        initialLatitude != null && initialLongitude != null
+          ? { latitude: initialLatitude, longitude: initialLongitude }
+          : null,
+      );
+  }, [visible, initialLatitude, initialLongitude]);
   const handleMapPress = (event: any) => {
     const { latitude, longitude } = event.nativeEvent.coordinate;
     setSelectedLocation({ latitude, longitude });
@@ -103,10 +111,10 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
 
   // Default to user's approximate location or a default location
   const defaultRegion = {
-    latitude: initialLatitude || 31.5204, // Lahore, Pakistan
-    longitude: initialLongitude || 74.3587,
-    latitudeDelta: 0.05,
-    longitudeDelta: 0.05,
+    latitude: initialLatitude ?? 0,
+    longitude: initialLongitude ?? 0,
+    latitudeDelta: initialLatitude == null ? 120 : 0.05,
+    longitudeDelta: initialLongitude == null ? 180 : 0.05,
   };
 
   return (

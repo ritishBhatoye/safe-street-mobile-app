@@ -69,11 +69,19 @@ export default function StartWalkScreen() {
       Alert.alert("Already Added", "This person is already in your watchers list");
       return;
     }
-    const phone = watcher.phone.includes("@")
-      ? watcher.phone.trim().toLowerCase()
-      : watcher.phone.replace(/[\s()-]/g, "");
-    if (!/^(?:\+[1-9]\d{7,14}|[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(phone)) {
-      Alert.alert("Invalid contact", "Use a verified email or international phone number.");
+    const phone =
+      watcher.phone.includes("@") || /^[a-f0-9-]{36}$/i.test(watcher.phone.trim())
+        ? watcher.phone.trim().toLowerCase()
+        : watcher.phone.replace(/[\s()-]/g, "");
+    if (
+      !/^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|\+[1-9]\d{7,14}|[^\s@]+@[^\s@]+\.[^\s@]+)$/i.test(
+        phone,
+      )
+    ) {
+      Alert.alert(
+        "Invalid contact",
+        "Use a watcher code, verified provider email or international phone number.",
+      );
       return;
     }
     setFieldValue("watchers", [...watchers, { ...watcher, phone }]);
@@ -106,7 +114,7 @@ export default function StartWalkScreen() {
       const address = await Location.reverseGeocodeAsync({
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
-      });
+      }).catch(() => []);
 
       const destinations = await Location.geocodeAsync(values.destination.trim());
       if (destinations.length !== 1) {
@@ -199,7 +207,7 @@ export default function StartWalkScreen() {
               Walk with Me
             </Text>
             <Text className="text-gray-600 dark:text-gray-400 font-dm-sans text-sm mt-1">
-              Share with registered contacts with verified email or phone
+              Use a code from your watcher’s profile
             </Text>
           </View>
           <TouchableOpacity
@@ -303,8 +311,8 @@ export default function StartWalkScreen() {
                             No watchers yet
                           </Text>
                           <Text className="text-blue-600 dark:text-blue-300 font-dm-sans text-center text-sm">
-                            Add registered contacts using verified emails or international phone
-                            numbers
+                            No one will receive your SOS unless you add a watcher. Ask them to share
+                            their watcher code from Profile.
                           </Text>
                         </View>
                       </View>

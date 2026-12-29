@@ -2,7 +2,12 @@ import React, { useEffect } from "react";
 import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withDelay } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withDelay,
+} from "react-native-reanimated";
 import { Card } from "../atoms/Card";
 
 export const ContributeCTA: React.FC = () => {
@@ -22,8 +27,8 @@ export const ContributeCTA: React.FC = () => {
 
   return (
     <Animated.View style={animatedStyle}>
-      <Pressable onPress={() => router.push("/(tabs)/reports")}>
-        <Card variant="elevated" className="bg-gradient-to-r from-primary-500 to-secondary-500">
+      <Pressable onPress={() => router.push("/(tabs)/reports/create-report")}>
+        <Card variant="elevated" className="bg-blue-800">
           <View className="flex-row items-center">
             <View className="flex-1 pr-4">
               <Text className="text-xl font-dm-sans-bold text-white mb-2">
@@ -33,9 +38,7 @@ export const ContributeCTA: React.FC = () => {
                 Report incidents and help others stay informed
               </Text>
               <View className="flex-row items-center gap-2">
-                <Text className="text-sm font-dm-sans-semibold text-white">
-                  Report Now
-                </Text>
+                <Text className="text-sm font-dm-sans-semibold text-white">Report Now</Text>
                 <Ionicons name="arrow-forward" size={16} color="white" />
               </View>
             </View>

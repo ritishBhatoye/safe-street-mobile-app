@@ -19,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { Incident } from "@/types/incidents";
+import { parseIncidentLocation } from "@/utils/incidentLocation";
 import { supabase } from "@/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useConfirmIncidentMutation } from "@/store/api/incidentsApi";
@@ -39,16 +40,51 @@ export default function ReportDetailScreen() {
 
   const { user } = useAuth();
   const [confirmIncident, { isLoading: confirming }] = useConfirmIncidentMutation();
-  let reports: Incident[] = [];
-  try {
-    const parsed = typeof params.reports === "string" ? JSON.parse(params.reports) : [];
-    if (Array.isArray(parsed))
-      reports = parsed.filter(
-        (r): r is Incident => typeof r?.id === "string" && typeof r?.title === "string",
-      );
-  } catch {
-    /* Invalid deep link */
-  }
+  const ids = typeof params.ids === "string" ? params.ids : "";
+  const [reports, setReports] = useState<Incident[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
+  const [failure, setFailure] = useState(false);
+  React.useEffect(() => {
+    const keys = ids
+      .split(",")
+      .slice(0, 21)
+      .filter((key) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key));
+    let active = true;
+    setFailure(false);
+    setLoading(true);
+    const load = async () => {
+      try {
+        if (!keys.length) {
+          setReports([]);
+          return;
+        }
+        const { data, error } = await supabase.from("incidents").select("*").in("id", keys);
+        if (error) throw error;
+        if (!active) return;
+        const rows = keys.flatMap((key) => {
+          const row = data.find((item) => item.id === key);
+          return row ? [{ ...row, location: parseIncidentLocation(row.location) }] : [];
+        });
+        const selected = keys[Number(params.initialIndex) || 0];
+        setReports(rows);
+        setCurrentPage(
+          Math.max(
+            0,
+            rows.findIndex((r) => r.id === selected),
+          ),
+        );
+      } catch {
+        if (active) setFailure(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [ids, params.initialIndex, retry]);
   const initialIndex = Math.min(
     Math.max(0, Number(params.initialIndex) || 0),
     Math.max(0, reports.length - 1),
@@ -149,11 +185,27 @@ export default function ReportDetailScreen() {
     menuSheetRef.current?.show();
   };
 
-  if (reports.length === 0) {
+  if (loading || failure || reports.length === 0) {
     return (
       <SafeAreaView className="flex-1 bg-white dark:bg-black">
         <View className="flex-1 items-center justify-center">
-          <Text className="text-black dark:text-white">No reports found</Text>
+          <Text className="text-black dark:text-white">
+            {loading
+              ? "Loading reports…"
+              : failure
+                ? "Could not load reports"
+                : "Report unavailable"}
+          </Text>
+          {failure && (
+            <TouchableOpacity onPress={() => setRetry((r) => r + 1)}>
+              <Text className="p-4 text-blue-600">Retry</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/reports"))}
+          >
+            <Text className="p-4 text-blue-600">Back to reports</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -211,7 +263,13 @@ export default function ReportDetailScreen() {
         >
           <View className="flex-row items-center justify-between">
             <TouchableOpacity
-              onPress={() => (isExpanded ? collapseCard() : router.back())}
+              onPress={() =>
+                isExpanded
+                  ? collapseCard()
+                  : router.canGoBack()
+                    ? router.back()
+                    : router.replace("/(tabs)/reports")
+              }
               className="w-10 h-10 rounded-full bg-black/20 dark:bg-white/20 items-center justify-center"
             >
               <Ionicons
@@ -243,7 +301,7 @@ export default function ReportDetailScreen() {
       <PagerView
         ref={pagerRef}
         style={{ flex: 1 }}
-        initialPage={initialIndex}
+        initialPage={currentPage}
         onPageSelected={(e) => {
           setCurrentPage(e.nativeEvent.position);
           collapseCard();

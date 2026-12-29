@@ -11,17 +11,21 @@ export const useAvatarUpload = () => {
   const [updateProfile] = useUpdateProfileMutation();
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const pickImage = async () => {
+  const pickImage = async (camera = false) => {
     try {
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permissionResult = camera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permissionResult.granted) {
-        showToast.error("Permission Denied", "Please allow access to your photos");
+        showToast.error("Permission Denied", "Allow camera or photo access in Settings");
         return;
       }
 
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      const result = await (
+        camera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync
+      )({
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
@@ -45,16 +49,13 @@ export const useAvatarUpload = () => {
     setIsProcessing(true);
 
     try {
-      // Validate image size
-      const isValidSize = await validateImageSize(imageUri);
+      const compressedUri = await compressImage(imageUri);
+      const isValidSize = await validateImageSize(compressedUri);
       if (!isValidSize) {
         showToast.error("File Too Large", "Please select an image smaller than 2MB");
         setIsProcessing(false);
         return;
       }
-
-      // Compress image
-      const compressedUri = await compressImage(imageUri);
 
       const avatarUrl = await uploadAvatar({ userId: user.id, imageUri: compressedUri }).unwrap();
       await updateProfile({ userId: user.id, data: { avatar_url: avatarUrl } }).unwrap();

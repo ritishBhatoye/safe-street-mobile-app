@@ -93,6 +93,10 @@ export const notificationService = {
    */
   async configureChannels(): Promise<void> {
     if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("incidents", {
+        name: "Nearby community reports",
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
       await Notifications.setNotificationChannelAsync("walk-alerts", {
         name: "Walk Alerts",
         importance: Notifications.AndroidImportance.MAX,

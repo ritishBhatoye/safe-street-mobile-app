@@ -1,4 +1,6 @@
-import { useState, useCallback, useRef } from "react";
+import { sessionStorage } from "@/lib/sessionStorage";
+import type { ReportFilters } from "@/components/reports/ReportsFilterSheet";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useScreenRefresh } from "./useScreenRefresh";
 import { supabase } from "@/lib/supabase";
 import { Incident } from "@/types/incidents";
@@ -17,7 +19,11 @@ interface UseReportsResult {
   loadMore: () => Promise<void>;
 }
 
-export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
+export const useReports = (
+  itemsPerPage: number,
+  query: string,
+  filters: ReportFilters,
+): UseReportsResult => {
   const { user, loading: authLoading } = useAuth();
   const [reports, setReports] = useState<Incident[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -28,6 +34,13 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(query.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const cacheable =
+    !term && !filters.status.length && !filters.severity.length && filters.sortBy === "newest";
   const revision = useRef(0);
   const busy = useRef(false);
   const fetchReports = useCallback(
@@ -56,10 +69,11 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
           count,
           error: fetchError,
         } = await supabase
-          .from("incidents")
-          .select("*", { count: "exact" })
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
+          .rpc(
+            "search_reports",
+            { term, states: filters.status, levels: filters.severity, ordering: filters.sortBy },
+            { count: "exact" },
+          )
           .range(from, to);
         if (request !== revision.current) return;
         if (fetchError) throw fetchError;
@@ -94,6 +108,10 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
           );
         } else {
           setReports(incidents);
+          if (cacheable)
+            void sessionStorage
+              .setItem("reports-" + user.id, JSON.stringify({ time: Date.now(), incidents }))
+              .catch(() => {});
         }
 
         const total = count || 0;
@@ -106,6 +124,20 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
         if (request !== revision.current) return;
         const errorMessage = err?.message || "Failed to load incidents";
         setError(errorMessage);
+        if (user && !append && cacheable) {
+          try {
+            const saved = JSON.parse(
+              (await sessionStorage.getItem("reports-" + user.id)) ?? "null",
+            );
+            if (saved && Date.now() - saved.time < 86400000 && request === revision.current) {
+              setReports(saved.incidents);
+              setHasMore(false);
+              setTotalReports(saved.incidents.length);
+            }
+          } catch {
+            /* Keep the original network error visible. */
+          }
+        }
       } finally {
         if (request === revision.current) {
           busy.current = false;
@@ -114,7 +146,7 @@ export const useReports = (itemsPerPage: number = 10): UseReportsResult => {
         }
       }
     },
-    [itemsPerPage, user],
+    [itemsPerPage, user, filters, term, cacheable],
   );
 
   const onRefresh = useCallback(async () => {

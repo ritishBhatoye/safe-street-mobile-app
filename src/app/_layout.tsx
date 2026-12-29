@@ -1,3 +1,6 @@
+import NetInfo from "@react-native-community/netinfo";
+import { syncReports } from "@/services/reportSync";
+import { monitorRoot } from "@/lib/monitoring";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";
@@ -31,6 +34,12 @@ function RootLayoutNav() {
 
   // Initialize notifications
   useNotifications();
+  useEffect(() => {
+    if (!user?.id || recovering) return;
+    return NetInfo.addEventListener((state) => {
+      if (state.isConnected && state.isInternetReachable) void syncReports(user.id).catch(() => {});
+    });
+  }, [user?.id, recovering]);
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
@@ -48,7 +57,7 @@ function RootLayoutNav() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     // DM Sans
     "dm-sans-black": require("../../assets/fonts/DM_Sans/static/DMSans-Black.ttf"),
@@ -99,3 +108,4 @@ export default function RootLayout() {
     </Provider>
   );
 }
+export default monitorRoot(RootLayout);

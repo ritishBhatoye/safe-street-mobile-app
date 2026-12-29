@@ -70,7 +70,7 @@ export default function SearchScreen() {
               onPress={() =>
                 router.push({
                   pathname: "/(tabs)/reports/detail",
-                  params: { reports: JSON.stringify([item]), initialIndex: "0" },
+                  params: { ids: item.id },
                 })
               }
             />

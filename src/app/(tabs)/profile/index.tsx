@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, RefreshControl, Text, Pressable, Alert } from "react-native";
+import { View, RefreshControl, Text, Pressable, Alert, Share } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +12,7 @@ import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { AnimatedProfileHeader } from "@/components/profile/AnimatedProfileHeader";
 import { ProfileStats } from "@/components/profile/ProfileStats";
 import { EditProfileModal } from "@/components/profile/EditProfileModal";
+import { IncidentAlerts } from "@/components/profile/IncidentAlerts";
 import { EmergencyContactsCard } from "@/components/profile/EmergencyContactsCard";
 import { Card } from "@/components/atoms/Card";
 import { Button } from "@/components/atoms/Button";
@@ -76,7 +77,11 @@ export default function ProfileScreen() {
   };
 
   const handleAvatarPress = () => {
-    pickImage();
+    Alert.alert("Profile photo", "Uploaded avatars are accessible to anyone with the image link.", [
+      { text: "Camera", onPress: () => void pickImage(true) },
+      { text: "Photo library", onPress: () => void pickImage() },
+      { text: "Cancel", style: "cancel" },
+    ]);
   };
 
   const handleEditProfile = async (data: ProfileUpdateDataType) => {
@@ -259,6 +264,7 @@ export default function ProfileScreen() {
           {/* Profile Stats */}
           {stats && (
             <ProfileStats
+              completedWalks={stats.completedWalks}
               incidentsReported={stats.incidentsReported}
               memberSince={stats.memberSince}
             />
@@ -272,6 +278,22 @@ export default function ProfileScreen() {
               onPress={() => router.push("/(screens)/walk-history")}
               variant="primary"
             />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                Share.share({ message: user.id }).catch(() => Alert.alert("Unable to open sharing"))
+              }
+              className="py-4"
+            >
+              <Text className="font-dm-sans-bold text-blue-700 dark:text-blue-300">
+                Share my watcher code
+              </Text>
+              <Text className="dark:text-gray-200">
+                Send this account ID directly to someone who wants you to watch their walk. It does
+                not grant access to your walks.
+              </Text>
+            </Pressable>
+            <IncidentAlerts userId={user.id} />
             <EmergencyContactsCard />
 
             {/* Edit Profile Card */}

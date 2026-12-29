@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
+  Alert,
   View,
   Text,
   Pressable,
@@ -37,13 +38,17 @@ export default function RegisterScreen() {
       return;
     }
 
-    if (password.length < 6) {
-      showToast.warning("Weak Password", "Password must be at least 6 characters");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      showToast.warning("Invalid email", "Enter a valid email address.");
+      return;
+    }
+    if (password.length < 8) {
+      showToast.warning("Weak Password", "Password must be at least 8 characters");
       return;
     }
 
     if (!agreeToTerms) {
-      showToast.warning("Terms Required", "Please agree to Terms & Privacy Policy");
+      showToast.warning("Terms Required", "Please review the sharing notice");
       return;
     }
 
@@ -80,6 +85,10 @@ export default function RegisterScreen() {
   };
 
   const handleSocialSignUp = async (provider: "google" | "apple") => {
+    if (!agreeToTerms) {
+      showToast.warning("Sharing notice", "Please review the sharing notice before registering.");
+      return;
+    }
     try {
       if (provider === "google") {
         const result = await authService.signInWithGoogle();
@@ -194,8 +203,20 @@ export default function RegisterScreen() {
               labelClassName="font-dm-sans-medium text-gray-700 dark:text-gray-300"
             />
 
-            {/* Terms & Conditions */}
             <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                Alert.alert(
+                  "Safety and data sharing",
+                  "Community reports and their locations are visible to signed-in users. Avoid personal details. Avatars are accessible by link. Selected watchers can see your planned walk, alerts and last shared position. Nearby notifications use a saved area until disabled. Safe Street does not contact emergency services.",
+                )
+              }
+            >
+              <Text className="text-blue-600 py-4">Read the safety and sharing notice</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: agreeToTerms }}
               onPress={() => setAgreeToTerms(!agreeToTerms)}
               className="mb-6 flex-row items-start gap-3"
             >
@@ -209,9 +230,7 @@ export default function RegisterScreen() {
                 {agreeToTerms && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
               </View>
               <Text className="font-dm-sans flex-1 text-sm text-gray-600 dark:text-gray-400">
-                I agree to the{" "}
-                <Text className="font-dm-sans-semibold text-primary-500">Terms of Service</Text> and{" "}
-                <Text className="font-dm-sans-semibold text-primary-500">Privacy Policy</Text>
+                I understand how Safe Street shares reports and walk information.
               </Text>
             </Pressable>
 
@@ -246,15 +265,17 @@ export default function RegisterScreen() {
                 </Text>
               </Pressable>
 
-              <Pressable
-                onPress={() => handleSocialSignUp("apple")}
-                className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-white py-4 dark:border-gray-700 dark:bg-gray-800"
-              >
-                <Ionicons name="logo-apple" size={20} color="#000000" />
-                <Text className="font-dm-sans-semibold text-gray-700 dark:text-gray-300">
-                  Apple
-                </Text>
-              </Pressable>
+              {process.env.EXPO_PUBLIC_APPLE_AUTH === "true" && (
+                <Pressable
+                  onPress={() => handleSocialSignUp("apple")}
+                  className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-white py-4 dark:border-gray-700 dark:bg-gray-800"
+                >
+                  <Ionicons name="logo-apple" size={20} color="#000000" />
+                  <Text className="font-dm-sans-semibold text-gray-700 dark:text-gray-300">
+                    Apple
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
             {/* Sign In Link */}

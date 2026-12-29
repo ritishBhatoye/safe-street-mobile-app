@@ -28,8 +28,18 @@ export const useNotifications = () => {
     };
     void init();
     const cleanup = notificationService.setupNotificationListeners((data) => {
+      if (data.type === "push_test") {
+        router.push("/(tabs)/profile");
+        return;
+      }
       if (
-        ["walk_started", "walk_alert", "walk_completed"].includes(data.type) &&
+        data.type === "incident" &&
+        typeof data.incidentId === "string" &&
+        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.incidentId)
+      ) {
+        router.push({ pathname: "/(tabs)/reports/detail", params: { ids: data.incidentId } });
+      } else if (
+        ["walk_started", "walk_alert", "walk_completed", "walk_cancelled"].includes(data.type) &&
         typeof data.walkId === "string" &&
         /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.walkId)
       ) {

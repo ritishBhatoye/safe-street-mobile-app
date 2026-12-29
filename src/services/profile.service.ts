@@ -144,6 +144,12 @@ export const profileApi = createApi({
             return { error: { status: "CUSTOM_ERROR", error: profileError.message } };
           }
 
+          const { count: completedWalks, error: walkError } = await supabase
+            .from("walks")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId)
+            .eq("status", "completed");
+          if (walkError) throw walkError;
           const createdDate = new Date(profile.created_at);
           const memberSince = createdDate.toLocaleDateString("en-US", {
             month: "long",
@@ -152,7 +158,8 @@ export const profileApi = createApi({
 
           return {
             data: {
-              incidentsReported: count || 0,
+              incidentsReported: count ?? 0,
+              completedWalks: completedWalks ?? 0,
               memberSince,
             },
           };

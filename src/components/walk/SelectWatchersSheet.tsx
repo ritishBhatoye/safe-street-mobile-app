@@ -182,12 +182,12 @@ export const SelectWatchersSheet = forwardRef<ActionSheetRef, SelectWatchersShee
 
               <View className="mb-4">
                 <Text className="text-sm font-dm-sans-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  Verified email or phone
+                  Watcher code, verified Google email or phone
                 </Text>
                 <View className="bg-white dark:bg-gray-800 rounded-xl px-4 py-3 border border-gray-200 dark:border-gray-700">
                   <TextInput
                     className="font-dm-sans text-base text-gray-900 dark:text-white"
-                    placeholder="Email or +country code"
+                    placeholder="Paste code, email or +country code"
                     placeholderTextColor="#9CA3AF"
                     value={manualPhone}
                     onChangeText={setManualPhone}

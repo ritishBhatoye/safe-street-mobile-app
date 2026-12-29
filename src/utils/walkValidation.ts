@@ -28,8 +28,8 @@ export const walkValidationSchema = Yup.object().shape({
         name: Yup.string().trim().required(),
         phone: Yup.string()
           .matches(
-            /^(?:\+[1-9]\d{7,14}|[^\s@]+@[^\s@]+\.[^\s@]+)$/,
-            "Use a verified email or international phone",
+            /^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|\+[1-9]\d{7,14}|[^\s@]+@[^\s@]+\.[^\s@]+)$/i,
+            "Use a watcher code, verified provider email or international phone",
           )
           .required(),
       }),
