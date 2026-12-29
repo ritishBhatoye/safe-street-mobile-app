@@ -1,3 +1,4 @@
+import { sessionStorage } from "./sessionStorage";
 import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import { Platform } from "react-native";
@@ -26,7 +27,7 @@ export const supabase = createClient(
   supabaseAnonKey || "placeholder-key",
   {
     auth: {
-      storage: AsyncStorage,
+      storage: Platform.OS === "web" ? AsyncStorage : sessionStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === "web",

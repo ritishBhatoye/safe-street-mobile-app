@@ -15,6 +15,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { Formik } from "formik";
+import { PlanRoute } from "@/components/walk/PlanRoute";
+import { enableBackgroundWalk } from "@/services/backgroundWalk";
+import type { LatLng } from "react-native-maps";
 import { useWalk } from "@/hooks/useWalk";
 import { SelectWatchersSheet, SelectWatchersSheetRef } from "@/components/walk/SelectWatchersSheet";
 import { initialWalkValues, walkValidationSchema, WalkFormValues } from "@/utils/walkValidation";
@@ -35,6 +38,11 @@ export default function StartWalkScreen() {
     cancelWalk,
   } = useWalk();
 
+  const [plan, setPlan] = useState<{
+    start: LatLng;
+    end: LatLng;
+    resolve: (value: { path: LatLng[]; background: boolean } | null) => void;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
 
   if (checkingWalk) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
@@ -110,6 +118,14 @@ export default function StartWalkScreen() {
       }
       const { latitude: destLat, longitude: destLng } = destinations[0];
 
+      const choice = await new Promise<{ path: LatLng[]; background: boolean } | null>((resolve) =>
+        setPlan({
+          start: { latitude: location.coords.latitude, longitude: location.coords.longitude },
+          end: { latitude: destLat, longitude: destLng },
+          resolve,
+        }),
+      );
+      if (!choice) return;
       // Create walk
       const walk = await createWalk({
         destination_address: values.destination.trim(),
@@ -126,11 +142,18 @@ export default function StartWalkScreen() {
       // Start walk with current location
       await startWalk({
         walk_id: walk.id,
+        planned_path: choice.path,
         start_lat: location.coords.latitude,
         start_lng: location.coords.longitude,
         start_address: address[0]?.street || "Current Location",
       });
 
+      createdWalkId = undefined;
+      if (choice.background && !(await enableBackgroundWalk(walk.id).catch(() => false)))
+        Alert.alert(
+          "Foreground sharing only",
+          "Background permission or the location service was unavailable. Keep the walk screen open.",
+        );
       router.replace("/(tabs)/home/walk-with-me/active");
     } catch (error: any) {
       if (createdWalkId) await cancelWalk(createdWalkId).catch(() => {});
@@ -149,6 +172,20 @@ export default function StartWalkScreen() {
         overflow: "hidden",
       }}
     >
+      {plan && (
+        <PlanRoute
+          start={plan.start}
+          end={plan.end}
+          onCancel={() => {
+            plan.resolve(null);
+            setPlan(null);
+          }}
+          onConfirm={(path, background) => {
+            plan.resolve({ path, background });
+            setPlan(null);
+          }}
+        />
+      )}
       <BlurView intensity={20} tint={colorScheme === "dark" ? "dark" : "light"} className="flex-1">
         {/* Handle Bar */}
         <View className="items-center py-4">
@@ -189,7 +226,7 @@ export default function StartWalkScreen() {
                 <ScrollView
                   className="flex-1 px-6"
                   showsVerticalScrollIndicator={false}
-                  contentContainerStyle={{ paddingBottom: 120 }}
+                  contentContainerStyle={{ paddingBottom: 260 }}
                 >
                   {/* Destination */}
                   <Animated.View entering={FadeInDown.delay(100).springify()} className="mb-5">
@@ -337,7 +374,7 @@ export default function StartWalkScreen() {
                         },
                         {
                           icon: "navigate",
-                          text: "Keep the active walk screen open for location sharing",
+                          text: "Choose a route and optional background sharing before starting",
                         },
                         { icon: "warning", text: "One-tap SOS button" },
                       ].map((feature, index) => (

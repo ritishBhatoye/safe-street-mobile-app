@@ -147,16 +147,18 @@ export default function WatchWalkScreen() {
         {/* Route Line */}
         {(liveLocation || walk.last_lat != null) && (
           <Polyline
-            coordinates={[
-              {
-                latitude: currentLat,
-                longitude: currentLng,
-              },
-              {
-                latitude: walk.destination_lat,
-                longitude: walk.destination_lng,
-              },
-            ]}
+            coordinates={
+              walk.planned_path ?? [
+                {
+                  latitude: currentLat,
+                  longitude: currentLng,
+                },
+                {
+                  latitude: walk.destination_lat,
+                  longitude: walk.destination_lng,
+                },
+              ]
+            }
             strokeColor={getStatusColor()}
             strokeWidth={3}
             lineDashPattern={[10, 5]}

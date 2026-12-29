@@ -36,28 +36,6 @@ Deno.serve(async (req) => {
     ];
     if (walk.status !== expected || !walk.started_at)
       return new Response("Invalid walk state", { status: 409 });
-    const { data: watchers, error: watcherError } = await db
-      .from("walk_watchers")
-      .select("watcher_user_id")
-      .eq("walk_id", walkId);
-    if (watcherError) throw watcherError;
-    const ids = (watchers || []).map((w) => w.watcher_user_id).filter(Boolean);
-    if (!ids.length) return Response.json({ queued: 0 });
-    const { data: profiles, error: profileError } = await db
-      .from("profiles")
-      .select("push_token")
-      .in("id", ids);
-    if (profileError) throw profileError;
-    const tokens = [
-      ...new Set(
-        (profiles || [])
-          .map((p) => p.push_token)
-          .filter(
-            (t) => typeof t === "string" && /^(ExponentPushToken|ExpoPushToken)\[.+\]$/.test(t),
-          ),
-      ),
-    ];
-    if (!tokens.length) return Response.json({ queued: 0 });
     // Bind each SOS to a real alert. Retries of the same alert share a dispatch key.
     let dispatchKey = event;
     if (event === "walk_alert") {
@@ -71,37 +49,13 @@ Deno.serve(async (req) => {
       if (alertError || !alert) return new Response("Missing alert", { status: 409 });
       dispatchKey = "walk_alert:" + alert.id;
     }
-    const { error: claimError } = await db
-      .from("walk_push_dispatches")
-      .insert({ walk_id: walkId, event: dispatchKey });
-    if (claimError?.code === "23505") return Response.json({ queued: 0, duplicate: true });
-    if (claimError) throw claimError;
-    const title =
-      event === "walk_alert"
-        ? "Walk alert"
-        : event === "walk_completed"
-          ? "Walk ended"
-          : "Walk started";
-    const response = await fetch("https://exp.host/--/api/v2/push/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        tokens.map((to) => ({
-          to,
-          title,
-          body: "Open Safe Street to see the walk status.",
-          sound: "default",
-          channelId: event === "walk_alert" ? "walk-alerts" : "walk-updates",
-          data: { type: event, walkId },
-        })),
-      ),
+    // The same transaction that records the walk event enqueues its pushes.
+    const { data: queued, error: countError } = await db.rpc("push_count", {
+      wid: walkId,
+      dispatch: dispatchKey,
     });
-    if (!response.ok) return new Response("Push provider failed", { status: 502 });
-    const result = await response.json();
-    const tickets = Array.isArray(result.data) ? result.data : [];
-    return Response.json({
-      queued: tickets.filter((ticket: { status: string }) => ticket.status === "ok").length,
-    });
+    if (countError) throw countError;
+    return Response.json({ queued });
   } catch {
     return new Response("Unable to process push request", { status: 500 });
   }

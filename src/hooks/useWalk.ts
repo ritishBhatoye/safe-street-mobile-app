@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useFocusEffect } from "expo-router";
+import { stopBackgroundWalk } from "@/services/backgroundWalk";
 import { walkService } from "@/services/walk.service";
 
 export const useWalk = () => {
@@ -51,6 +52,7 @@ export const useWalk = () => {
   const completeWalk = async (walkId: string) => {
     try {
       const walk = await walkService.completeWalk(walkId);
+      await stopBackgroundWalk(walkId).catch(() => {});
       setActiveWalk(null);
       return walk;
     } catch (err: any) {
@@ -62,6 +64,7 @@ export const useWalk = () => {
   const cancelWalk = async (walkId: string) => {
     try {
       const walk = await walkService.cancelWalk(walkId);
+      await stopBackgroundWalk(walkId).catch(() => {});
       setActiveWalk(null);
       return walk;
     } catch (err: any) {

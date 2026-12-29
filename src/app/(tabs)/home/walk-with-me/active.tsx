@@ -5,6 +5,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter, Redirect } from "expo-router";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { LinearGradient } from "expo-linear-gradient";
+import {
+  backgroundRunning,
+  enableBackgroundWalk,
+  stopBackgroundWalk,
+} from "@/services/backgroundWalk";
+import { useScreenRefresh } from "@/hooks/useScreenRefresh";
 import { useWalk } from "@/hooks/useWalk";
 import { useLocationTracking } from "@/hooks/useLocationTracking";
 
@@ -14,6 +20,17 @@ export default function ActiveWalkScreen() {
   const { currentLocation, error: trackingError } = useLocationTracking(
     activeWalk?.id || null,
     !!activeWalk?.started_at,
+  );
+  const [background, setBackground] = React.useState(false);
+  const [switching, setSwitching] = React.useState(false);
+  const id = activeWalk?.id;
+  useScreenRefresh(
+    React.useCallback(() => {
+      if (id)
+        void backgroundRunning(id)
+          .then(setBackground)
+          .catch(() => setBackground(false));
+    }, [id]),
   );
   const [now, setNow] = React.useState(Date.now);
   React.useEffect(() => {
@@ -151,16 +168,18 @@ export default function ActiveWalkScreen() {
         {/* Route Line */}
         {currentLocation && (
           <Polyline
-            coordinates={[
-              {
-                latitude: currentLocation.latitude,
-                longitude: currentLocation.longitude,
-              },
-              {
-                latitude: activeWalk.destination_lat,
-                longitude: activeWalk.destination_lng,
-              },
-            ]}
+            coordinates={
+              activeWalk.planned_path ?? [
+                {
+                  latitude: currentLocation.latitude,
+                  longitude: currentLocation.longitude,
+                },
+                {
+                  latitude: activeWalk.destination_lat,
+                  longitude: activeWalk.destination_lng,
+                },
+              ]
+            }
             strokeColor="#3B82F6"
             strokeWidth={3}
             lineDashPattern={[5, 5]}
@@ -191,10 +210,43 @@ export default function ActiveWalkScreen() {
       <View className="absolute bottom-28 left-0 right-0 pb-4 px-4">
         <Text className="text-center bg-white rounded-lg p-2 mb-2 text-gray-800">
           {trackingError ||
-            "Foreground sharing only. Keep this screen open. Dashed line is direction, not navigation."}
+            (background
+              ? "Background sharing enabled. GPS and network required."
+              : "Foreground only. Keep this walk screen open.")}
         </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={switching}
+          onPress={async () => {
+            setSwitching(true);
+            try {
+              if (background) {
+                await stopBackgroundWalk(activeWalk.id);
+                setBackground(false);
+              } else if (await enableBackgroundWalk(activeWalk.id)) setBackground(true);
+              else
+                Alert.alert(
+                  "Background unavailable",
+                  "Allow location access at all times in Settings.",
+                );
+            } catch {
+              Alert.alert("Could not change background sharing", "Check your location settings.");
+            } finally {
+              setSwitching(false);
+            }
+          }}
+        >
+          <Text className="bg-white text-blue-800 text-center py-3 mb-2 rounded-lg">
+            {background ? "Stop background sharing" : "Allow sharing while locked or minimised"}
+          </Text>
+        </TouchableOpacity>
         {/* SOS Button */}
-        <TouchableOpacity onPress={handleSOS} className="mb-4 overflow-hidden rounded-full">
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Send emergency SOS to walk watchers"
+          onPress={handleSOS}
+          className="mb-4 overflow-hidden rounded-full"
+        >
           <LinearGradient
             colors={["#EF4444", "#DC2626"]}
             className="py-4 items-center flex-row justify-center"

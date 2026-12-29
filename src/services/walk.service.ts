@@ -26,6 +26,7 @@ export const walkService = {
     const { data: walk, error } = await supabase
       .from("walks")
       .update({
+        planned_path: data.planned_path,
         start_lat: data.start_lat,
         start_lng: data.start_lng,
         start_address: data.start_address,
@@ -54,20 +55,16 @@ export const walkService = {
   },
 
   // Update last known location (not stored historically)
-  async updateLastLocation(walkId: string, location: LiveLocation): Promise<void> {
-    const { error } = await supabase
-      .from("walks")
-      .update({
-        last_lat: location.latitude,
-        last_lng: location.longitude,
-        last_location_update: new Date().toISOString(),
-      })
-      .eq("id", walkId)
-      .in("status", ["active", "alert"])
-      .select("id")
-      .single();
-
+  async updateLastLocation(walkId: string, location: LiveLocation): Promise<string> {
+    const { data, error } = await supabase.rpc("sample_walk", {
+      wid: walkId,
+      lat: location.latitude,
+      lng: location.longitude,
+      accuracy: location.accuracy ?? null,
+      observed: new Date(location.timestamp).toISOString(),
+    });
     if (error) throw error;
+    return data;
   },
 
   // Complete walk

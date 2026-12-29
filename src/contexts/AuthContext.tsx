@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { store } from "@/store";
 import { incidentsApi } from "@/store/api/incidentsApi";
 import { profileApi } from "@/services/profile.service";
+import { stopBackgroundWalk } from "@/services/backgroundWalk";
 import { authService } from "@/services/auth.service";
 
 interface AuthContextType {
@@ -41,6 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (_event === "PASSWORD_RECOVERY") setRecovering(true);
       if (_event === "SIGNED_OUT") {
+        void stopBackgroundWalk().catch(() => {});
         setRecovering(false);
         store.dispatch(incidentsApi.util.resetApiState());
         store.dispatch(profileApi.util.resetApiState());

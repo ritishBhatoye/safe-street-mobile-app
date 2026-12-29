@@ -34,7 +34,16 @@ export const useLocationTracking = (walkId: string | null, isActive: boolean) =>
           timestamp: location.timestamp,
         };
         setCurrentLocation(live);
-        await walkService.updateLastLocation(walkId, live);
+        const status = await walkService.updateLastLocation(walkId, live);
+        if (status === "ended" && !cancelled) {
+          setError("This walk has ended. Return to Home.");
+          cancelled = true;
+          return;
+        }
+        if (status === "stale" && !cancelled && Math.abs(Date.now() - live.timestamp) > 120000) {
+          setError("Waiting for a fresh GPS fix.");
+          return;
+        }
         if (!cancelled) setError(null);
       } catch {
         if (!cancelled)
