@@ -180,3 +180,157 @@ test("#29 #51 report validation accepts zero coordinates and rejects invalid tit
   ])
     assert.equal(incidentValidationSchema.isValidSync({ ...report, ...invalid }), false);
 });
+
+test("#34 #48 background task requires permission, skips stale GPS and stops on an ended walk", async () => {
+  let task,
+    active = false,
+    id = null,
+    granted = false;
+  const sent = [];
+  const bg = load("services/backgroundWalk.ts", {
+    "expo-task-manager": {
+      isTaskDefined: () => false,
+      isAvailableAsync: async () => true,
+      defineTask: (_, callback) => (task = callback),
+    },
+    "react-native": { Platform: { OS: "android" } },
+    "expo-secure-store": {
+      getItemAsync: async () => id,
+      setItemAsync: async (_, value) => {
+        id = value;
+      },
+      deleteItemAsync: async () => {
+        id = null;
+      },
+    },
+    "expo-location": {
+      Accuracy: { High: 4 },
+      ActivityType: { Fitness: 3 },
+      getForegroundPermissionsAsync: async () => ({ granted: true }),
+      requestBackgroundPermissionsAsync: async () => ({ granted }),
+      getBackgroundPermissionsAsync: async () => ({ granted }),
+      hasStartedLocationUpdatesAsync: async () => active,
+      startLocationUpdatesAsync: async (_, config) => {
+        assert.equal(config.timeInterval, 10000);
+        assert.ok(config.foregroundService);
+        active = true;
+      },
+      stopLocationUpdatesAsync: async () => {
+        active = false;
+      },
+    },
+    "./walk.service": {
+      walkService: {
+        updateLastLocation: async (wid, sample) => {
+          sent.push([wid, sample.timestamp]);
+          return sent.length === 2 ? "ended" : "updated";
+        },
+      },
+    },
+  });
+  assert.equal(await bg.enableBackgroundWalk("test"), false);
+  assert.equal(active, false);
+  granted = true;
+  assert.equal(await bg.enableBackgroundWalk("test"), true);
+  await bg.stopBackgroundWalk("other");
+  assert.equal(active, true);
+  const now = Date.now();
+  await task({
+    data: {
+      locations: [now, now - 200000, now - 10000].map((timestamp) => ({
+        coords: { latitude: 1, longitude: 2 },
+        timestamp,
+      })),
+    },
+  });
+  assert.deepEqual(sent, [
+    ["test", now - 10000],
+    ["test", now],
+  ]);
+  assert.equal(active, false);
+  assert.equal(id, null);
+});
+test("#47 offline reports sync once under the correct account with a stable ID", async () => {
+  const memory = new Map();
+  let account = "owner";
+  const posts = [];
+  const service = load("services/reportSync.ts", {
+    "@react-native-community/netinfo": { default: { fetch: async () => ({ isConnected: false }) } },
+    "expo-crypto": { randomUUID: () => "report-1" },
+    "@/lib/sessionStorage": {
+      sessionStorage: {
+        getItem: async (k) => memory.get(k),
+        setItem: async (k, v) => memory.set(k, v),
+        removeItem: async (k) => memory.delete(k),
+      },
+    },
+    "@/lib/supabase": {
+      supabase: {
+        auth: { getSession: async () => ({ data: { session: { user: { id: account } } } }) },
+        from: () => ({
+          insert: async (row) => {
+            posts.push(row);
+            return { error: null };
+          },
+        }),
+      },
+    },
+  });
+  assert.equal(
+    await service.submitReport("owner", { title: "Test", latitude: 0, longitude: -1 }),
+    false,
+  );
+  account = "other";
+  assert.deepEqual(await service.syncReports("owner"), { pending: 1, sent: 0 });
+  account = "owner";
+  await Promise.all([service.syncReports("owner"), service.syncReports("owner")]);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].location, "POINT(-1 0)");
+  assert.equal(posts[0].id, "report-1");
+  assert.equal(memory.size, 0);
+});
+test("#55 #56 migrate legacy sessions and survive interrupted secure writes", async () => {
+  const data = new Map();
+  let legacy = "hello🌍".repeat(500),
+    fail = false;
+  const storage = load("lib/sessionStorage.ts", {
+    "expo-secure-store": {
+      getItemAsync: async (k) => data.get(k) ?? null,
+      setItemAsync: async (k, v) => {
+        if (fail && k.endsWith(".1")) throw Error("Interrupted");
+        assert.ok(Buffer.byteLength(v) < 2048);
+        data.set(k, v);
+      },
+      deleteItemAsync: async (k) => data.delete(k),
+    },
+    "@react-native-async-storage/async-storage": {
+      default: {
+        getItem: async () => legacy,
+        removeItem: async () => {
+          legacy = null;
+        },
+      },
+    },
+  }).sessionStorage;
+  const original = legacy;
+  assert.equal(await storage.getItem("session"), original);
+  assert.equal(legacy, null);
+  fail = true;
+  await assert.rejects(storage.setItem("session", "a".repeat(1300)));
+  assert.equal(await storage.getItem("session"), original);
+  fail = false;
+  await storage.setItem("session", "updated");
+  assert.equal(await storage.getItem("session"), "updated");
+  await storage.removeItem("session");
+  assert.equal(await storage.getItem("session"), null);
+});
+test("#33 allow a watcher account code and reject incomplete identifiers", () => {
+  const valid = {
+    destination: "Station",
+    estimatedTime: 12,
+    watchers: [{ name: "Alex", phone: "08ab184d-5246-4d37-a8d0-a605e38d1879" }],
+  };
+  assert.ok(walks.isValidSync(valid));
+  valid.watchers[0].phone = "08ab184d-5246";
+  assert.equal(walks.isValidSync(valid), false);
+});
