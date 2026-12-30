@@ -8,7 +8,7 @@ import { View, Text, TextInput, Pressable, Keyboard } from "react-native";
 interface OtpFormProps {
   initialValues: OtpTypes;
   timer: number;
-  otpRefs: React.RefObject<(TextInput | null)[]>;
+  otpRefs: React.RefObject<(React.ComponentRef<typeof TextInput> | null)[]>;
   loading: boolean;
   onSubmit: (values: OtpTypes) => void;
   handleResendOTP: () => Promise<void>;

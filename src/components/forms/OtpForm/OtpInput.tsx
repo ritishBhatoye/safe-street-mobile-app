@@ -5,7 +5,7 @@ import React, { useRef } from "react";
 import { View, Text, TextInput, Keyboard } from "react-native";
 
 const OtpInput = ({ loading, onSubmit, initialValues }: OtpFormProps) => {
-  const otpRefs = useRef<(TextInput | null)[]>([]);
+  const otpRefs = useRef<(React.ComponentRef<typeof TextInput> | null)[]>([]);
 
   const formik: FormikProps<OtpTypes> = useFormik<OtpTypes>({
     initialValues: initialValues || { otp: ["", "", "", "", "", ""], email: "" },

@@ -239,7 +239,7 @@ export default function ReportsScreen() {
                 ) : (
                   <ReportsEmptyState error={error} onRetry={onRefresh} />
                 )
-              ) : null
+              ) : undefined
             }
             onEndReached={loadMore}
             onEndReachedThreshold={0.5}

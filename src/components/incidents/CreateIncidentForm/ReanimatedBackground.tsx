@@ -157,13 +157,13 @@ export const ReanimatedBackground: React.FC<ReanimatedBackgroundProps> = ({ curr
   });
 
   return (
-    <Animated.View style={StyleSheet.absoluteFillObject}>
+    <Animated.View style={StyleSheet.absoluteFill}>
       {/* Base gradient background */}
       <LinearGradient
         colors={["#F8FAFC", "#F1F5F9", "#E2E8F0"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
 
       {/* Floating animated circles */}
@@ -227,7 +227,7 @@ export const ReanimatedBackground: React.FC<ReanimatedBackgroundProps> = ({ curr
         colors={["transparent", "rgba(255,255,255,0.1)", "transparent"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
     </Animated.View>

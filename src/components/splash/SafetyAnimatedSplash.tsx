@@ -101,8 +101,6 @@ export const SafetyAnimatedSplash: React.FC<SafetyAnimatedSplashProps> = ({
     <Animated.View style={[{ flex: 1 }, containerStyle]}>
       <StatusBar
         barStyle={isLight ? "dark-content" : "light-content"}
-        backgroundColor="transparent"
-        translucent
       />
 
       <LinearGradient

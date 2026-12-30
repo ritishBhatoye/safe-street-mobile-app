@@ -1,3 +1,4 @@
+import { AndroidImportance } from "expo-notifications";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
@@ -95,11 +96,11 @@ export const notificationService = {
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("incidents", {
         name: "Nearby community reports",
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: AndroidImportance.DEFAULT,
       });
       await Notifications.setNotificationChannelAsync("walk-alerts", {
         name: "Walk Alerts",
-        importance: Notifications.AndroidImportance.MAX,
+        importance: AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: "#EF4444",
         sound: "default",
@@ -107,7 +108,7 @@ export const notificationService = {
 
       await Notifications.setNotificationChannelAsync("walk-updates", {
         name: "Walk Updates",
-        importance: Notifications.AndroidImportance.HIGH,
+        importance: AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: "#3B82F6",
         sound: "default",

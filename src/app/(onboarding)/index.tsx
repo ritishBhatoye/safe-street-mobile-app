@@ -10,7 +10,6 @@ import {
   StatusBar,
   Text,
   View,
-  type ViewToken,
 } from "react-native";
 import { AuthActionButtons } from "@/components/onboarding/AuthActionButtons";
 import { OnboardingItem } from "@/components/onboarding/OnboardingItem";
@@ -48,11 +47,13 @@ const OnBoardingScreen = (): ReactElement => {
     ).start();
   }, [floatAnim]);
 
-  const viewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
-    if (viewableItems.length > 0) {
-      setCurrentIndex(viewableItems[0]?.index || 0);
-    }
-  }).current;
+  const viewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
+      if (viewableItems.length > 0) {
+        setCurrentIndex(viewableItems[0]?.index || 0);
+      }
+    },
+  ).current;
 
   const backgroundImage = onboardingData[currentIndex]?.image || onboardingData[0]?.image;
 

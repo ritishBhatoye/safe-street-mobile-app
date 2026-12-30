@@ -52,7 +52,7 @@ export default function ForgotPasswordScreen() {
     return () => clearInterval(interval);
   }, [isTimerActive]);
 
-  const otpRefs = useRef<(TextInput | null)[]>([]);
+  const otpRefs = useRef<(React.ComponentRef<typeof TextInput> | null)[]>([]);
 
   // Step 1: Send OTP
   const handleSendOTP = async (values: EmailTypes) => {

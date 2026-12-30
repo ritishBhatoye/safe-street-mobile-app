@@ -15,11 +15,11 @@ export const EmergencyCard: React.FC<{ hideManage?: boolean }> = ({ hideManage }
         Alert.alert("Location unavailable", "Allow location access or contact someone directly.");
         return;
       }
-      const { coords } = await Location.getCurrentPositionAsync({
+      const { coords, timestamp } = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
       });
       await Share.share({
-        message: `I need help. My current location: https://maps.google.com/?q=${coords.latitude},${coords.longitude}`,
+        message: `I need help. GPS fix at ${new Date(timestamp).toISOString()}\n${coords.latitude}, ${coords.longitude}\nhttps://www.openstreetmap.org/?mlat=${coords.latitude}&mlon=${coords.longitude}#map=17/${coords.latitude}/${coords.longitude}`,
       });
     } catch {
       Alert.alert(

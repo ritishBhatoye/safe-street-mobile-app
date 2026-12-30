@@ -1,6 +1,6 @@
 import NetInfo from "@react-native-community/netinfo";
 import { syncReports } from "@/services/reportSync";
-import { monitorRoot } from "@/lib/monitoring";
+import { monitorRoot } from "../lib/localMonitoring";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";

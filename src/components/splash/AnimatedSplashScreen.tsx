@@ -176,8 +176,6 @@ export const AnimatedSplashScreen: React.FC<AnimatedSplashScreenProps> = ({
     <Animated.View style={[{ flex: 1 }, backgroundStyle]}>
       <StatusBar
         barStyle={isLight ? "dark-content" : "light-content"}
-        backgroundColor="transparent"
-        translucent
       />
 
       {/* Animated Background */}
