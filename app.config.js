@@ -1,17 +1,12 @@
 const { Buffer } = require("node:buffer");
 module.exports = ({ config }) => {
   const sentry = process.env.EXPO_PUBLIC_SENTRY_DSN;
-  if (process.env.EAS_BUILD_PROFILE === "production") {
-    const required = [
-      "EXPO_PUBLIC_SUPABASE_URL",
-      "EXPO_PUBLIC_SUPABASE_ANON_KEY",
-      "EXPO_PUBLIC_SENTRY_DSN",
-      "SENTRY_ORG",
-      "SENTRY_PROJECT",
-    ];
-    // Secret EAS variables are only available on the remote build worker.
+  if (process.env.SAFE_STREET_LOCAL_APK === "1" || process.env.EAS_BUILD_PROFILE === "production") {
+    const required = ["EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_ANON_KEY"];
+    if (process.env.SAFE_STREET_LOCAL_APK === "1") required.push("GOOGLE_SERVICES_JSON");
+    if (sentry) required.push("SENTRY_ORG", "SENTRY_PROJECT");
     if (process.env.EAS_BUILD === "true") {
-      required.push("SENTRY_AUTH_TOKEN");
+      if (sentry) required.push("SENTRY_AUTH_TOKEN");
       if (process.env.EAS_BUILD_PLATFORM === "android") required.push("GOOGLE_SERVICES_JSON");
     }
     const missing = required.filter((key) => !process.env[key]?.trim());
@@ -38,14 +33,16 @@ module.exports = ({ config }) => {
       if (role !== "anon" || key.split(".").length !== 3)
         throw new Error("Use only a Supabase publishable or anon key in mobile builds");
     }
-    const endpoint = new URL(sentry);
-    if (
-      endpoint.protocol !== "https:" ||
-      !endpoint.username ||
-      endpoint.password ||
-      !/\/\d+$/.test(endpoint.pathname)
-    )
-      throw new Error("Provide the public HTTPS Sentry DSN");
+    if (sentry) {
+      const endpoint = new URL(sentry);
+      if (
+        endpoint.protocol !== "https:" ||
+        !endpoint.username ||
+        endpoint.password ||
+        !/\/\d+$/.test(endpoint.pathname)
+      )
+        throw new Error("Provide the public HTTPS Sentry DSN");
+    }
   }
   return {
     ...config,

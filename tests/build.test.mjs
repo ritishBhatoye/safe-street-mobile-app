@@ -56,3 +56,49 @@ test("both native builds include MapLibre without a Maps key", () => {
     assert.equal(config.android.config?.googleMaps, undefined);
   }
 });
+
+test("local release needs Firebase but no Sentry account or cloud worker", () => {
+  const config = build({
+    SAFE_STREET_LOCAL_APK: "1",
+    EAS_BUILD: "",
+    EAS_BUILD_PROFILE: "",
+    EXPO_PUBLIC_SENTRY_DSN: "",
+    SENTRY_AUTH_TOKEN: "",
+    SENTRY_ORG: "",
+    SENTRY_PROJECT: "",
+  });
+  assert.equal(config.android.googleServicesFile, "/tmp/example.json");
+  assert.doesNotMatch(JSON.stringify(config.plugins), /sentry/);
+  assert.throws(
+    () =>
+      build({
+        SAFE_STREET_LOCAL_APK: "1",
+        EAS_BUILD: "",
+        EAS_BUILD_PROFILE: "",
+        GOOGLE_SERVICES_JSON: "",
+      }),
+    /GOOGLE_SERVICES_JSON/,
+  );
+});
+
+test("APK preflight separates Firebase client config from private credentials", async () => {
+  const { validateFirebase } = (await import("../scripts/build-apk.js")).default;
+  const client = {
+    project_info: { project_id: "test", project_number: "123" },
+    client: [
+      {
+        client_info: {
+          mobilesdk_app_id: "app",
+          android_client_info: { package_name: "org.example.app" },
+        },
+        api_key: [{ current_key: "test" }],
+      },
+    ],
+  };
+  assert.doesNotThrow(() => validateFirebase(client, "org.example.app"));
+  assert.throws(() => validateFirebase(client, "org.example.other"), /mismatched/);
+  assert.throws(
+    () => validateFirebase({ ...client, private_key: "secret" }, "org.example.app"),
+    /admin/,
+  );
+});

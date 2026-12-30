@@ -65,3 +65,15 @@ tasks.md
 # Auto-push script files
 .last_push_time
 scripts/auto-push.sh
+
+# Local test builds and credentials
+*.apk
+*.aab
+*.keystore
+*.pfx
+*.pkcs12
+google-services*.json
+*firebase-adminsdk*.json
+service-account*.json
+.env.*
+!.env.example

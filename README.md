@@ -1,16 +1,16 @@
 # Safe Street
 
-Community incident reporting and opt-in walk sharing for Android and iOS. Built with Expo SDK 54, Expo Router, React Native, TypeScript, NativeWind, Redux Toolkit and Supabase.
+Community incident reporting and opt-in walk sharing for Android and iOS. Built with Expo SDK 58, Expo Router, React Native, TypeScript, NativeWind, Redux Toolkit and Supabase.
 
 ## Quick start
 
-Prerequisites: Node.js 22 (20.19+ for Expo; Node 22+ for the test runner), npm, and a Supabase project. For native builds, install Android Studio or Xcode on macOS.
+Use Node 24.3 or later in the 24.x series, npm and the existing Supabase project. Android Studio is optional.
 
 ```bash
 git clone --branch fix/complete-safe-street https://github.com/ritishBhatoye/safe-street-mobile-app.git
 cd safe-street-mobile-app
 npm ci
-cp .env.example .env
+cp -n .env.example .env
 ```
 
 Set the Supabase HTTPS URL and public anon/publishable key in `.env`. Never put a service-role key in the mobile app.
@@ -57,12 +57,37 @@ Offline reporting keeps up to five encrypted drafts per account. Reconnecting re
 
 This branch is a release candidate for testing. It has no physical-device sign-off.
 
-1. Confirm ownership of the EAS project and choose final package and bundle identifiers before issuing keys. The current Android package is com.anonymous.safestreet and iOS defaults to it. Set IOS_BUNDLE_IDENTIFIER as needed.
-2. Configure preview and production separately. Supply GOOGLE_SERVICES_JSON as a private EAS file variable. Configure FCM v1, APNs and platform signing credentials in EAS.
-3. Create the safe-street Sentry project. Set EXPO_PUBLIC_SENTRY_DSN, SENTRY_ORG, SENTRY_PROJECT and private SENTRY_AUTH_TOKEN. Confirm a controlled release error arrives with readable source maps and no private data. Inspect native crash reports separately.
-4. Review email auto-confirmation and enable verification before launch. Test email templates and redirects. Leave EXPO_PUBLIC_APPLE_AUTH disabled until Apple credentials work. Review data retention, reporting visibility, consent, terms, privacy policy and store disclosures. Review npm audit --omit=dev before release.
-5. Build with eas build --platform android --profile preview and eas build --platform ios --profile preview. Install on registered test phones. Record build ID, device, OS, timestamps, expected and observed results and redacted screenshots on the relevant issue.
-6. Use separate walker, watcher and unrelated accounts in staging. In Profile choose **Send me a test**, confirm the notification appears and use **Check receipt** after about 15 minutes. Provider acceptance alone cannot verify visible delivery. Repeat with each OS as walker and watcher, including screen lock, background, reconnect and denied permissions. Use test contacts only. Never place a test call to emergency services.
+### £0 Android test build
+
+Use local builds only. Keep Firebase on Spark with no billing account. Use Expo for push transport only. Do not upgrade services, enter payment details, switch on overages or add a new provider without checking its free terms and receiving separate permission for any costs. Check the existing Supabase plan in the project dashboard. If free quotas are insufficient, pause expansion and reassess safety. Never silently reduce tracking frequency or discard alerts to stay within limits.
+
+On macOS with Homebrew, run the following from a clean checkout after npm ci. The helper installs Temurin 21 if needed, Android command-line tools and the SDK components for this branch. Review the licences when prompted. This still needs disk space for the NDK, build tools and Gradle cache.
+
+```bash
+bash scripts/android-tools-mac.sh
+npm run apk:check
+```
+
+For manual setup, install JDK 21, set ANDROID_HOME and use sdkmanager with platform-tools, platforms;android-37, build-tools;37.0.0, ndk;27.1.12297006 and cmake;3.30.5.
+
+1. In [Firebase](https://console.firebase.google.com/) register the Android app as com.anonymous.safestreet. Skip Analytics. Download the Android client google-services.json to a private location outside the repo. Put its absolute path in GOOGLE_SERVICES_JSON in .env. Set the Supabase HTTPS origin and public publishable or anon key. Never include service-role or admin credentials.
+2. Follow the [FCM v1 dashboard instructions](https://docs.expo.dev/push-notifications/fcm-credentials/) for the Expo project identified in app.json. Verify project ownership before uploading the matching FCM service account credential directly to Expo's credentials manager. Keep that credential out of chat, source control, the client and .env. Do not start a cloud build. A client file alone does not enable server delivery.
+3. Run npm run apk:check again. It checks files and settings locally. An existing android folder from another build must be backed up and moved aside or use a fresh checkout. Run npm run apk. The build uses one Gradle worker, one native build job, a 2 GiB JVM heap limit, and the ARM64 ABI. Only install the verified output at dist/SafeStreet-arm64-test.apk. Ignore intermediate Android build files. Back up ~/.safe-street-test privately for updates to the test installation. Never use this test key for publication.
+4. Install on ARM64 test phones using the system installer or adb install -r dist/SafeStreet-arm64-test.apk. Record the SHA-256, device model, Android version and settings. No code is sent to a cloud build service. The local APK disables Sentry uploads and uses a local recovery screen.
+5. Review email auto-confirmation, authentication redirects, OTP delivery, compromised-password controls, PostGIS permissions, retention, consent, the dependency audit and store policies before release.
+
+### Safety verification record
+
+The last local build attempt was blocked by missing Firebase client configuration, Android SDK and Java compiler. No signed APK or physical evidence is available from that attempt. All device rows below remain unverified. Test with consenting accounts only, in a safe setting. Never use an actual emergency or call emergency services as a test.
+
+| Requirement | Evidence so far | Required physical check |
+| --- | --- | --- |
+| Background and locked GPS | Background handler tests | Compare watcher timestamps while moving with app minimised, then screen locked for at least 15 minutes each. Log gaps and accuracy. Repeat in battery saver and after permission revocation. Confirm end and logout stop sharing. |
+| Deviation and stops | Controlled server checks | Follow a planned path, cross the deviation threshold, return, stop and resume. Verify alerts, deduplication, false positives and the overdue case. |
+| SOS and notifications | Two-account database smoke test only | Use Profile → Send me a test and Check receipt. Confirm actual display, sound, timestamps, tap destination and SOS visibility on a separate locked phone. Repeat with denied notifications and lost connectivity. |
+| Map and navigation | Style and tile fetched | Pan, tap a report, drag the location pin, plan a path and return from every screen. Check behaviour without network. No turn-by-turn navigation is provided. |
+| Battery | No device measurement | Compare two unplugged runs of equal duration on the same phone and route, one idle baseline and one tracked. Record percentage points per hour, heat, GPS gaps and Android battery usage. Repeat before drawing conclusions. |
+| Authentication and privacy | Anonymous walks and profiles requests returned 401. Public app tables had RLS enabled. | Test password recovery, account switching, expired sessions, an unrelated user and locked-screen disclosure. Confirm only selected watchers receive current data. |
 
 ## Verification matrix
 

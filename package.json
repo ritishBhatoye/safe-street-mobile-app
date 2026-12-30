@@ -13,7 +13,9 @@
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
     "type-check": "tsc --noEmit",
     "prepare": "husky",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "apk:check": "node scripts/build-apk.js --check",
+    "apk": "node scripts/build-apk.js"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
