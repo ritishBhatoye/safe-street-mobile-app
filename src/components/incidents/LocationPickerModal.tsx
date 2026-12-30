@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { View, Text, Modal, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
+import MapView, { type StreetMapRef, Marker } from "@/components/maps/StreetMap";
 import { BlurView } from "expo-blur";
 import { LocationService } from "@/utils/location";
 
@@ -27,7 +27,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
   onClose,
   onSelectLocation,
 }) => {
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<StreetMapRef>(null);
   const [selectedLocation, setSelectedLocation] = useState<{
     latitude: number;
     longitude: number;
@@ -144,12 +144,9 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
         <View className="flex-1">
           <MapView
             ref={mapRef}
-            provider={PROVIDER_DEFAULT}
             style={{ flex: 1 }}
             initialRegion={defaultRegion}
             onPress={handleMapPress}
-            showsUserLocation
-            showsMyLocationButton={false}
             showsCompass
             showsScale
           >

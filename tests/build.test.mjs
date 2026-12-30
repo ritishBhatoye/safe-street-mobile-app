@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import test from "node:test";
 import assert from "node:assert/strict";
 import configure from "../app.config.js";
@@ -11,7 +12,6 @@ const build = (overrides = {}) => {
       EAS_BUILD_PLATFORM: "android",
       EXPO_PUBLIC_SUPABASE_URL: "https://project.example.org",
       EXPO_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_test",
-      EXPO_PUBLIC_ANDROID_MAPS_KEY: "restricted",
       GOOGLE_SERVICES_JSON: "/tmp/example.json",
       EXPO_PUBLIC_SENTRY_DSN: "https://public@example.org/123",
       SENTRY_ORG: "test",
@@ -28,11 +28,9 @@ const build = (overrides = {}) => {
 test("production worker requires platform settings without serializing the Sentry token", () => {
   assert.throws(() => build({ GOOGLE_SERVICES_JSON: "" }), /GOOGLE_SERVICES_JSON/);
   assert.throws(() => build({ SENTRY_AUTH_TOKEN: "" }), /SENTRY_AUTH_TOKEN/);
-  assert.throws(() => build({ EXPO_PUBLIC_ANDROID_MAPS_KEY: " " }), /MAPS_KEY/);
   assert.doesNotMatch(JSON.stringify(build()), /privateTestValue/);
   assert.equal(
-    build({ EAS_BUILD_PLATFORM: "ios", GOOGLE_SERVICES_JSON: "", EXPO_PUBLIC_ANDROID_MAPS_KEY: "" })
-      .ios.bundleIdentifier,
+    build({ EAS_BUILD_PLATFORM: "ios", GOOGLE_SERVICES_JSON: "" }).ios.bundleIdentifier,
     "org.example.app",
   );
 });
@@ -49,4 +47,12 @@ test("production refuses insecure origins, private keys, sample settings and pri
     () => build({ EXPO_PUBLIC_SENTRY_DSN: "https://user:secret@example.org/1" }),
     /public HTTPS/,
   );
+});
+
+test("both native builds include MapLibre without a Maps key", () => {
+  for (const platform of ["android", "ios"]) {
+    const config = build({ EAS_BUILD_PLATFORM: platform });
+    assert.ok(config.plugins.includes("@maplibre/maplibre-react-native"));
+    assert.equal(config.android.config?.googleMaps, undefined);
+  }
 });

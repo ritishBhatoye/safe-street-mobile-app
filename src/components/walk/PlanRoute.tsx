@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Modal, Text, Pressable, View, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { Marker, Polyline, LatLng } from "react-native-maps";
+import MapView, { Marker, Polyline, LatLng } from "@/components/maps/StreetMap";
 export function PlanRoute({
   start,
   end,

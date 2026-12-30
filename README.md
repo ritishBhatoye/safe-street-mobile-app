@@ -39,6 +39,10 @@ npm test
 npx expo export --platform android --platform ios
 ```
 
+## Maps
+
+Android and iOS use MapLibre Native with the public OpenFreeMap Liberty style. No Google Maps key or billing profile is required. Rebuild the native app after upgrading. The map needs internet and the public service has no uptime guarantee. Requests expose the network address and viewed tile area to the provider. Pins, walk routes and accuracy circles are rendered locally over the map. Include this data flow in the privacy notice.
+
 ## Walk sharing and incident alerts
 
 Select a destination, ETA and trusted watchers. Adjust the line on the map to follow the path you plan to walk. Straight segments connect your points. Safe Street gives no navigation or route safety guarantee. Choose background sharing for screen-off updates. With foreground access alone, keep the walk open. Android uses a foreground service and iOS shows a location indicator. Force-stop, battery restrictions, network loss and location settings can interrupt updates.
@@ -54,7 +58,7 @@ Offline reporting keeps up to five encrypted drafts per account. Reconnecting re
 This branch is a release candidate for testing. It has no physical-device sign-off.
 
 1. Confirm ownership of the EAS project and choose final package and bundle identifiers before issuing keys. The current Android package is com.anonymous.safestreet and iOS defaults to it. Set IOS_BUNDLE_IDENTIFIER as needed.
-2. Configure preview and production separately. Set EXPO_PUBLIC_ANDROID_MAPS_KEY restricted to the Android package and signing fingerprint. Supply GOOGLE_SERVICES_JSON as a private EAS file variable. Configure FCM v1, APNs and platform signing credentials in EAS.
+2. Configure preview and production separately. Supply GOOGLE_SERVICES_JSON as a private EAS file variable. Configure FCM v1, APNs and platform signing credentials in EAS.
 3. Create the safe-street Sentry project. Set EXPO_PUBLIC_SENTRY_DSN, SENTRY_ORG, SENTRY_PROJECT and private SENTRY_AUTH_TOKEN. Confirm a controlled release error arrives with readable source maps and no private data. Inspect native crash reports separately.
 4. Review email auto-confirmation and enable verification before launch. Test email templates and redirects. Leave EXPO_PUBLIC_APPLE_AUTH disabled until Apple credentials work. Review data retention, reporting visibility, consent, terms, privacy policy and store disclosures. Review npm audit --omit=dev before release.
 5. Build with eas build --platform android --profile preview and eas build --platform ios --profile preview. Install on registered test phones. Record build ID, device, OS, timestamps, expected and observed results and redacted screenshots on the relevant issue.

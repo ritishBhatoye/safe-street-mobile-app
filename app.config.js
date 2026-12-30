@@ -1,5 +1,5 @@
+const { Buffer } = require("node:buffer");
 module.exports = ({ config }) => {
-  const maps = process.env.EXPO_PUBLIC_ANDROID_MAPS_KEY;
   const sentry = process.env.EXPO_PUBLIC_SENTRY_DSN;
   if (process.env.EAS_BUILD_PROFILE === "production") {
     const required = [
@@ -9,7 +9,6 @@ module.exports = ({ config }) => {
       "SENTRY_ORG",
       "SENTRY_PROJECT",
     ];
-    if (process.env.EAS_BUILD_PLATFORM === "android") required.push("EXPO_PUBLIC_ANDROID_MAPS_KEY");
     // Secret EAS variables are only available on the remote build worker.
     if (process.env.EAS_BUILD === "true") {
       required.push("SENTRY_AUTH_TOKEN");
@@ -60,13 +59,13 @@ module.exports = ({ config }) => {
         "android.permission.RECORD_AUDIO",
         "android.permission.WRITE_EXTERNAL_STORAGE",
       ],
-      ...(maps ? { config: { googleMaps: { apiKey: maps } } } : {}),
       ...(process.env.GOOGLE_SERVICES_JSON
         ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
         : {}),
     },
     plugins: [
       ...config.plugins,
+      "@maplibre/maplibre-react-native",
       [
         "expo-image-picker",
         {

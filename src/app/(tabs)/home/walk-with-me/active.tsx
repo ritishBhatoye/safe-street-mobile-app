@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from "react-na
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, Redirect } from "expo-router";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import MapView, { Marker, Polyline } from "@/components/maps/StreetMap";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   backgroundRunning,
@@ -150,7 +150,7 @@ export default function ActiveWalkScreen() {
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         }}
-        showsUserLocation
+        position={currentLocation}
       >
         {/* Destination Marker */}
         <Marker

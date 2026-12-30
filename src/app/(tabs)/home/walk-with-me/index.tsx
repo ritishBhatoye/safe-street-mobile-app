@@ -17,7 +17,7 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { Formik } from "formik";
 import { PlanRoute } from "@/components/walk/PlanRoute";
 import { enableBackgroundWalk } from "@/services/backgroundWalk";
-import type { LatLng } from "react-native-maps";
+import type { LatLng } from "@/components/maps/StreetMap";
 import { useWalk } from "@/hooks/useWalk";
 import { SelectWatchersSheet, SelectWatchersSheetRef } from "@/components/walk/SelectWatchersSheet";
 import { initialWalkValues, walkValidationSchema, WalkFormValues } from "@/utils/walkValidation";

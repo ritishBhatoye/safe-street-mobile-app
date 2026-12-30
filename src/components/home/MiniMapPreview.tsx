@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Card } from "../atoms/Card";
 
-import MapView, { Marker } from "react-native-maps";
+import MapView, { Marker } from "@/components/maps/StreetMap";
 import * as Location from "expo-location";
 
 interface MiniMapPreviewProps {
@@ -54,7 +54,7 @@ export const MiniMapPreview: React.FC<MiniMapPreviewProps> = ({
                 latitudeDelta: 0.08,
                 longitudeDelta: 0.08,
               }}
-              showsUserLocation
+              position={userLocation.coords}
             >
               {incidents.slice(0, 30).map((i) => (
                 <Marker key={i.id} coordinate={{ latitude: i.latitude, longitude: i.longitude }} />

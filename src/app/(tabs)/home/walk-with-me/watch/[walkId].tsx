@@ -4,7 +4,7 @@ import { View, Text, TouchableOpacity, Alert, ActivityIndicator, Share } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import MapView, { Marker, Polyline, Circle } from "react-native-maps";
+import MapView, { Marker, Polyline, Circle } from "@/components/maps/StreetMap";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useWalkWatcher } from "@/hooks/useWalkWatcher";

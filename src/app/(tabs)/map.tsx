@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { Circle, Marker, PROVIDER_DEFAULT, Region } from "react-native-maps";
+import MapView, { type StreetMapRef, Circle, Marker, Region } from "@/components/maps/StreetMap";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
@@ -12,7 +12,7 @@ import { homeService } from "@/services/home.service";
 import { Incident } from "@/types/incidents";
 
 export default function MapScreen() {
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<StreetMapRef>(null);
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -130,16 +130,10 @@ export default function MapScreen() {
       <MapView
         ref={mapRef}
         style={styles.map}
-        provider={PROVIDER_DEFAULT}
         initialRegion={initialRegion}
-        showsUserLocation
-        showsMyLocationButton={false}
+        position={location?.coords}
         showsCompass
         showsScale
-        zoomEnabled
-        scrollEnabled
-        pitchEnabled
-        rotateEnabled
       >
         {hotspots.map((zone) => (
           <Circle
@@ -158,7 +152,7 @@ export default function MapScreen() {
               latitude: incident.location.latitude,
               longitude: incident.location.longitude,
             }}
-            onCalloutPress={() =>
+            onPress={() =>
               router.push({
                 pathname: "/(tabs)/reports/detail",
                 params: { ids: incident.id },
