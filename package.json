@@ -38,7 +38,7 @@
     "@types/geojson": "^7946.0.16",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
-    "expo": "~54.0.37",
+    "expo": "^58.1.5",
     "expo-blur": "~15.0.8",
     "expo-constants": "~18.0.14",
     "expo-crypto": "~15.0.8",
