@@ -2,6 +2,7 @@
   "expo": {
     "name": "Safe Street",
     "slug": "safe-street",
+    "owner": "ritishbhatoye007",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
@@ -54,7 +55,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "f988b38e-f58c-4f53-8981-1dd108e9a3bd"
+        "projectId": "e6f6739a-8a41-4e2a-9aea-7cc002d7ad4c"
       }
     }
   }
